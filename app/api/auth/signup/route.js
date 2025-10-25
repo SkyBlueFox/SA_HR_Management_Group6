@@ -18,6 +18,7 @@ export async function POST(request) {
 
     // เข้ารหัสรหัสผ่าน
     const hashedPassword = await bcrypt.hash(password, 10)
+    
 
     // บันทึกข้อมูล
     const userData = { name, email, password: hashedPassword, role }

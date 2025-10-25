@@ -15,7 +15,7 @@ import type { NextRequest } from 'next/server';
 
 export function middleware(req){
   const url = req.nextUrl;
-  const publicPaths = ['/', '/login', '/register', '/api/auth/signin', '/api/auth/register'];
+  const publicPaths = ['/', '/login', '/register', '/api/auth/signin', '/api/auth/signup'];
   if (publicPaths.includes(url.pathname)) return NextResponse.next();
 
   const token = req.cookies.get('session_token')?.value;

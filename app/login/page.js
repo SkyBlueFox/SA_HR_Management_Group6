@@ -169,7 +169,7 @@ export default function Page() {
         <div className="separator">หรือ</div>
 
         <div className="row">
-          <a className="btn" style={{flex:1,textAlign:'center',background:'#eef4ff',color:'#0b63ff'}} href="/auth/register">
+          <a className="btn" style={{flex:1,textAlign:'center',background:'#eef4ff',color:'#0b63ff'}} href="/register">
             สมัครใช้งาน
           </a>
         </div>

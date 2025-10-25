@@ -10,13 +10,37 @@ export default function Page(){
   const [pass,setPass] = useState('');
   const [err,setErr] = useState('');
 
-  function submit(e){
+  // function submit(e){
+  //   e.preventDefault();
+  //   if(!name || !email || !pass){ setErr('กรอกข้อมูลให้ครบ'); return; }
+  //   // demo: ตั้งค่า role เริ่มต้นเป็น employee
+  //   document.cookie = 'role=employee; path=/; max-age=86400';
+  //   r.push('/dashboard');
+  // }
+
+
+  async function submit(e){
     e.preventDefault();
     if(!name || !email || !pass){ setErr('กรอกข้อมูลให้ครบ'); return; }
-    // demo: ตั้งค่า role เริ่มต้นเป็น employee
-    document.cookie = 'role=employee; path=/; max-age=86400';
-    r.push('/dashboard');
+
+    try {
+      const res = await fetch('/api/auth/signup', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ name, email, password: pass, role: 'employee' })
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.message || 'Register failed');
+
+      alert('สมัครสำเร็จ');           
+      setName(''); setEmail(''); setPass(''); 
+      setErr('');
+    } catch (err) {
+      setErr(err.message);
+    }
   }
+
+
 
   return (
     <div className="auth-wrap">
