@@ -115,6 +115,10 @@ export default function Page() {
         return;
       }
 
+    sessionStorage.setItem('user_name', data.name);
+    sessionStorage.setItem('user_role', data.role);
+    window.dispatchEvent(new Event('storage'));
+    
       switch (data.role?.toLowerCase()) {
         case 'hr':
           r.push('/hr/dashboard');
