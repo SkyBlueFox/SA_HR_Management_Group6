@@ -19,26 +19,38 @@ export default function Page(){
   // }
 
 
-  async function submit(e){
+    async function submit(e) {
     e.preventDefault();
-    if(!name || !email || !pass){ setErr('กรอกข้อมูลให้ครบ'); return; }
+    setErr('');
+
+    if (!name || !email || !pass) {
+      setErr('กรอกข้อมูลให้ครบ');
+      return;
+    }
 
     try {
-      const res = await fetch('/api/auth/signup', {
+      const res = await fetch('/api/auth/register', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password: pass, role: 'employee' })
+        body: JSON.stringify({ name, email, password: pass, role: 'employee' }),
       });
-      const data = await res.json();
-      if (!res.ok) throw new Error(data.message || 'Register failed');
 
-      alert('สมัครสำเร็จ');           
-      setName(''); setEmail(''); setPass(''); 
+      const data = await res.json();
+
+      if (!res.ok || !data.ok) {
+        throw new Error(data.message || 'สมัครไม่สำเร็จ');
+      }
+
+      alert('สมัครสำเร็จ');
+      setName('');
+      setEmail('');
+      setPass('');
       setErr('');
     } catch (err) {
-      setErr(err.message);
+      setErr(err.message || 'เกิดข้อผิดพลาด');
     }
   }
+
 
 
 
