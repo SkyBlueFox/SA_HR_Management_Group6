@@ -92,33 +92,46 @@ export default function Page() {
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
 
-  async function submit(e) {
+    async function submit(e) {
     e.preventDefault();
     setErr('');
-    if (!email || !pass) { setErr('กรอกอีเมลและรหัสผ่าน'); return; }
+    if (!email || !pass) {
+      setErr('กรอกอีเมลและรหัสผ่าน');
+      return;
+    }
 
     try {
       setLoading(true);
-      const res = await fetch('/api/auth/signin', {
+      const res = await fetch('/api/auth/login', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: pass })
+        body: JSON.stringify({ email, password: pass }),
       });
+
       const data = await res.json();
 
-      if (res.ok && data.ok) {
-        if (data.role === 'hr') r.push('/hr/dashboard');
-        else if (data.role === 'manager' || data.role === 'MANAGER') r.push('/manager/dashboard');
-        else r.push('/employee/profile');
-      } else {
+      if (!res.ok || !data.ok) {
         setErr(data.message || 'เข้าสู่ระบบไม่สำเร็จ');
+        return;
       }
-    } catch {
+
+      switch (data.role?.toLowerCase()) {
+        case 'hr':
+          r.push('/hr/dashboard');
+          break;
+        case 'manager':
+          r.push('/manager/dashboard');
+          break;
+        default:
+          r.push('/employee/profile');
+      }
+    } catch (err) {
       setErr('เชื่อมต่อไม่ได้');
     } finally {
       setLoading(false);
     }
   }
+
 
   return (
     <div className="auth-wrap">
@@ -143,7 +156,7 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="field">
+        {/* <div className="field">
           <label>บทบาท</label>
           <select className="input" value={role} onChange={e => setRole(e.target.value.toUpperCase())}>
             <option value="HR">HR</option>
@@ -151,7 +164,7 @@ export default function Page() {
             <option value="EMPLOYEE">พนักงาน</option>
           </select>
           <div className="help">เลือกบทบาทให้ตรงกับที่ลงทะเบียนไว้</div>
-        </div>
+        </div> */}
 
         <div className="actions">
           <label style={{display:'flex',gap:8,alignItems:'center'}}>
