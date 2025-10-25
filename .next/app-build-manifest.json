@@ -66,10 +66,25 @@
       "static/chunks/main-app.js",
       "static/chunks/app/hr/termination/page.js"
     ],
-    "/register/page": [
+    "/hr/profile/page": [
       "static/chunks/webpack.js",
       "static/chunks/main-app.js",
-      "static/chunks/app/register/page.js"
+      "static/chunks/app/hr/profile/page.js"
+    ],
+    "/manager/dashboard/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/manager/dashboard/page.js"
+    ],
+    "/manager/layout": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/manager/layout.js"
+    ],
+    "/manager/team/page": [
+      "static/chunks/webpack.js",
+      "static/chunks/main-app.js",
+      "static/chunks/app/manager/team/page.js"
     ],
     "/employee/profile/page": [
       "static/chunks/webpack.js",

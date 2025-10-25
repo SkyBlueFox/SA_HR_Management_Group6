@@ -108,7 +108,7 @@ export default function Page() {
 
       if (res.ok && data.ok) {
         if (data.role === 'hr') r.push('/hr/dashboard');
-        else if (data.role === 'manager' || data.role === 'MANAGER') r.push('/lead/dashboard');
+        else if (data.role === 'manager' || data.role === 'MANAGER') r.push('/manager/dashboard');
         else r.push('/employee/profile');
       } else {
         setErr(data.message || 'เข้าสู่ระบบไม่สำเร็จ');

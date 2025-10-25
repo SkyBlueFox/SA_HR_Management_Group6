@@ -30,6 +30,7 @@ export async function POST(req){
 
   const token = crypto.randomUUID();
   const maxAge = 60 * 60 * 3; // 3 ชม.
+  //const maxAge = 60;
   const expMs  = Date.now() + maxAge * 1000;
 
   const res = NextResponse.json({ ok:true, role:user.role, name:user.name });

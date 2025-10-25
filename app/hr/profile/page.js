@@ -1,5 +1,5 @@
-import { getAllUsers } from '@/lib/users';
-import { getUserContext } from '@/lib/auth';
+import { getAllUsers } from '../../lib/users';
+import { getUserContext } from '../../lib/auth';
 
 import ProfileForm from '../../components/ProfileForm';
 
