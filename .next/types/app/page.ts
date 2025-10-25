@@ -1,4 +1,4 @@
-// File: D:\SA\app\page.js
+// File: C:\Users\hutch-mq\Downloads\DocsHRM\program\SA_HR_Management_Group6\app\page.js
 import * as entry from '../../../app/page.js'
 import type { ResolvingMetadata, ResolvingViewport } from 'next/dist/lib/metadata/types/metadata-interface.js'
 
