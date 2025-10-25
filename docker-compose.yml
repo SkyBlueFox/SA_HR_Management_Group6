@@ -20,8 +20,8 @@ services:
     environment:
       PMA_HOST: db
       PMA_PORT: 3306
-      PMA_USER: root
-      PMA_PASSWORD: root
+      PMA_USER: dmuser
+      PMA_PASSWORD: 1234
     ports:
       - "8080:80"
     depends_on:
