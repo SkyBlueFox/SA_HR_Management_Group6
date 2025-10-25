@@ -1,6 +1,8 @@
 
 import { NextResponse } from 'next/server';
 import type { NextRequest } from 'next/server';
+
+
 export function middleware(req: NextRequest) {
   const role = req.cookies.get('role')?.value;
   const { pathname } = req.nextUrl;
@@ -9,3 +11,4 @@ export function middleware(req: NextRequest) {
   if (pathname === '/dashboard' && role) { const u = req.nextUrl.clone(); u.pathname = `/${role}/dashboard`; return NextResponse.redirect(u); }
   return NextResponse.next();
 }
+

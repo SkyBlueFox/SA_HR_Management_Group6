@@ -1,6 +1,10 @@
 {
+  "/_not-found/page": "app/_not-found/page.js",
   "/auth/login/page": "app/auth/login/page.js",
-  "/api/test/route": "app/api/test/route.js",
+  "/page": "app/page.js",
   "/auth/register/page": "app/auth/register/page.js",
-  "/hr/dashboard/page": "app/hr/dashboard/page.js"
+  "/api/auth/logout/route": "app/api/auth/logout/route.js",
+  "/manager/dashboard/page": "app/manager/dashboard/page.js",
+  "/employee/help/page": "app/employee/help/page.js",
+  "/employee/profile/page": "app/employee/profile/page.js"
 }

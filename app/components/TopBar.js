@@ -7,7 +7,7 @@ export default function TopBar(){
       <div style={{display:'flex',gap:8,alignItems:'center'}}>
         <input className="search" placeholder="Search..." aria-label="Search"/>
         <div className="icon" aria-label="Notifications">🔔</div>
-        <form action="/auth/logout" method="post"><button className="btn" type="submit">Logout</button></form>
+        <form action="/api/auth/logout" method="post"><button className="btn" type="submit">Logout</button></form>
       </div>
     </div>
   );
