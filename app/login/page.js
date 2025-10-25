@@ -79,44 +79,44 @@
 
 
 
-'use client'
-import { useRouter } from 'next/navigation'
-import { useState } from 'react'
+'use client';
+import { useRouter } from 'next/navigation';
+import { useState } from 'react';
 
 export default function Page() {
-  const r = useRouter()
-  const [role, setRole] = useState('HR')
-  const [show, setShow] = useState(false)
-  const [email, setEmail] = useState('')
-  const [pass, setPass] = useState('')
-  const [err, setErr] = useState('')
-  const [loading, setLoading] = useState(false)
+  const r = useRouter();
+  const [role, setRole] = useState('HR'); // ใช้แค่แสดงผล ไม่ส่งไป API
+  const [show, setShow] = useState(false);
+  const [email, setEmail] = useState('');
+  const [pass, setPass] = useState('');
+  const [err, setErr] = useState('');
+  const [loading, setLoading] = useState(false);
 
   async function submit(e) {
-    e.preventDefault()
-    if (!email || !pass) { setErr('กรอกอีเมลและรหัสผ่าน'); return }
-    setErr(''); setLoading(true)
+    e.preventDefault();
+    setErr('');
+    if (!email || !pass) { setErr('กรอกอีเมลและรหัสผ่าน'); return; }
+
     try {
+      setLoading(true);
       const res = await fetch('/api/auth/signin', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        credentials: 'include',
-        body: JSON.stringify({ email, password: pass, role })
-      })
-      if (!res.ok) {
-        const j = await res.json().catch(() => ({}))
-        setErr(j?.message || 'ล็อกอินไม่สำเร็จ')
-        return
+        body: JSON.stringify({ email, password: pass })
+      });
+      const data = await res.json();
+
+      if (res.ok && data.ok) {
+        if (data.role === 'hr') r.push('/hr/dashboard');
+        else if (data.role === 'manager' || data.role === 'MANAGER') r.push('/lead/dashboard');
+        else r.push('/employee/profile');
+      } else {
+        setErr(data.message || 'เข้าสู่ระบบไม่สำเร็จ');
       }
-      const next =
-        role === 'HR' ? '/hr/dashboard' :
-        role === 'MANAGER' ? '/manager/dashboard' :
-        '/employee/profile'
-      r.push(next)
     } catch {
-      setErr('เครือข่ายไม่ตอบสนอง')
+      setErr('เชื่อมต่อไม่ได้');
     } finally {
-      setLoading(false)
+      setLoading(false);
     }
   }
 
@@ -175,5 +175,5 @@ export default function Page() {
         </div>
       </form>
     </div>
-  )
+  );
 }
