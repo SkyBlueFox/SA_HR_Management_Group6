@@ -14,18 +14,16 @@
 // }
 
 
-// // app/lib/auth.ts
-// import { cookies } from 'next/headers';
-// import { jwtVerify } from 'jose';
+import { cookies } from 'next/headers';
 
-// const SECRET = new TextEncoder().encode(process.env.JWT_SECRET || 'dev_secret');
+export async function verifySession() {
+  const cookieStore = cookies();
+  const token = cookieStore.get('session_token')?.value;
+  const exp = cookieStore.get('session_exp')?.value;
 
-// export async function getCurrentUser() {
-//   const token = (await cookies()).get('token')?.value;
-//   if (!token) return null;
-//   try {
-//     const { payload } = await jwtVerify(token, SECRET);
-//     return payload as { sub: number; email: string; role: string; exp: number };
-//   } catch { return null; }
-// }
+  if (!token || !exp) return null;
+  if (Date.now() > Number(exp)) return null;
+
+  return { token, ok: true };
+}
 

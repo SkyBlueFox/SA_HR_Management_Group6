@@ -13,6 +13,9 @@ export default function ProfileForm({ user }) {
     if (!oldPw || !newPw) return alert('กรอกข้อมูลให้ครบ');
     if (newPw.length < 8)  return alert('รหัสผ่านใหม่อย่างน้อย 8 ตัว');
     if (newPw !== cfPw)    return alert('รหัสผ่านใหม่ไม่ตรงกัน');
+
+    
+
     alert('บันทึกรหัสผ่านแล้ว');
   }
 

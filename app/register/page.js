@@ -29,10 +29,10 @@ export default function Page(){
     }
 
     try {
-      const res = await fetch('/api/auth/register', {
+      const res = await fetch('/api/auth/register/emp', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password: pass, role: 'employee' }),
+        body: JSON.stringify({ name, email, password: pass}),
       });
 
       const data = await res.json();

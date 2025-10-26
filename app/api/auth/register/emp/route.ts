@@ -1,10 +1,10 @@
 import { NextResponse } from 'next/server';
-import { registerController } from '../../../controllers/user.controller';
+import { registerEmployeeController } from '../../../../controllers/user.controller';
 
 export async function POST(req: Request) {
   try {
-    const { name, email, password, role } = await req.json();
-    const result = await registerController(name, email, password, role);
+    const { name, email, password } = await req.json();
+    const result = await registerEmployeeController(name, email, password);
 
     return NextResponse.json(
       { ok: result.ok, message: result.message },
