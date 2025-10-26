@@ -1,8 +1,0 @@
-{
-  "/api/auth/users/emp/list/route": "app/api/auth/users/emp/list/route.js",
-  "/api/auth/users/emp/[id]/route": "app/api/auth/users/emp/[id]/route.js",
-  "/hr/employees/page": "app/hr/employees/page.js",
-  "/hr/employees/[id]/page": "app/hr/employees/[id]/page.js",
-  "/hr/dashboard/page": "app/hr/dashboard/page.js",
-  "/hr/criteria/page": "app/hr/criteria/page.js"
-}
