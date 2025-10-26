@@ -123,7 +123,7 @@ export default function Page() {
         case 'hr':
           r.push('/hr/dashboard');
           break;
-        case 'manager':
+        case 'lead':
           r.push('/manager/dashboard');
           break;
         default:
