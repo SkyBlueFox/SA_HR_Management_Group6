@@ -24,31 +24,34 @@ export const EmployeeModel = {
     return rows[0] || null;
   },
 
-  async updateProfile(
+ async updateProfile(
     user_id: number,
     data: { education?: string; skills?: string; start_date?: string; attachment_id?: number | null }
     ): Promise<ResultSetHeader> {
     const { education, skills, start_date, attachment_id } = data;
 
-    // ตรวจว่าพนักงานมี emp_number แล้วหรือยัง
+    // ตรวจว่ามีพนักงานอยู่จริงไหม + ดึงค่าเดิมมาใช้
     const [check]: any = await conn.query(
-        'SELECT emp_number FROM employee WHERE user_id = ?',
+        'SELECT emp_number, attachment_id FROM employee WHERE user_id = ?',
         [user_id]
     );
 
-    let emp_number = check[0]?.emp_number || null;
+    if (!check.length) throw new Error('Employee not found');
+    let emp_number = check[0].emp_number || null;
+    let currentAttachment = check[0].attachment_id || null;
 
     // ถ้ายังไม่มี emp_number → สร้างใหม่
     if (!emp_number) {
         const [rows]: any = await conn.query('SELECT MAX(employee_id) AS lastId FROM employee');
         const next = (rows[0].lastId || 0) + 1;
         emp_number = `EMP${String(next).padStart(3, '0')}`;
-
-        // อัปเดต emp_number ใหม่ให้คนนั้น
         await conn.query('UPDATE employee SET emp_number = ? WHERE user_id = ?', [emp_number, user_id]);
     }
 
-    // อัปเดตข้อมูลโปรไฟล์
+    // ใช้ attachment เดิมถ้าไม่มีไฟล์ใหม่
+    const useAttachment = attachment_id || currentAttachment;
+
+    // อัปเดตข้อมูล
     const [result] = await conn.query<ResultSetHeader>(
         `UPDATE employee 
         SET education = ?, 
@@ -57,11 +60,12 @@ export const EmployeeModel = {
             attachment_id = ?, 
             status = 'active'
         WHERE user_id = ?`,
-        [education || null, skills || null, start_date || null, attachment_id || null, user_id]
+        [education || null, skills || null, start_date || null, useAttachment, user_id]
     );
 
     return result;
     },
+
 
 
   async insertAttachment(
