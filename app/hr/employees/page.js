@@ -72,7 +72,7 @@ export default function EmployeesPage() {
 
       <div className="table-card">
         <div className="pill" style={{ gridTemplateColumns: '1fr 2fr 1fr 1fr 120px' }}>
-          <strong>รหัส</strong><strong>ชื่อ</strong><strong>แผนก</strong><strong>ตำแหน่ง</strong><span />
+          <strong>รหัส</strong><strong>ชื่อ</strong><strong>แผนก</strong><strong>หัวหน้า</strong><span />
         </div>
 
         {list.length === 0 && <div className="pill"><em>ไม่พบข้อมูล</em></div>}
@@ -86,7 +86,7 @@ export default function EmployeesPage() {
             <div>{r.emp_number || '-'}</div>
             <div>{r.user_name}</div>
             <div>{r.department_name || '-'}</div>
-            <div>{r.position || '-'}</div>
+            <div>{r.lead_name || '-'}</div>
             <div><a className="btn" href={`/hr/employees/${r.user_id}`}>โปรไฟล์</a></div>
           </div>
         ))}
