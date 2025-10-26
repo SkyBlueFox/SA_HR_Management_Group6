@@ -39,20 +39,46 @@ export default function EmployeesPage() {
   const [unauth, setUnauth] = useState(false);
 
   useEffect(() => {
-    (async () => {
-      try {
-        const res = await fetch('/api/auth/users/emp/list', { credentials: 'include' });
-        if (res.status === 401) { setUnauth(true); return; }
-        const json = await res.json();
-        const rows = (json && json.ok && json.data && Array.isArray(json.data.data)) ? json.data.data : [];
-        setData(rows);
-      } catch (e) {
-        console.error(e); setData([]);
-      } finally {
+  (async () => {
+    try {
+     
+      const role = document.cookie
+        .split('; ')
+        .find(row => row.startsWith('role='))
+        ?.split('=')[1];
+
+  
+      if (role !== 'hr') {
+        setUnauth(true);
         setLoading(false);
+        return;
       }
-    })();
-  }, []);
+
+      const res = await fetch('/api/auth/users/emp/list', {
+        credentials: 'include',
+      });
+
+      if (res.status === 401) {
+        setUnauth(true);
+        setLoading(false);
+        return;
+      }
+
+      const json = await res.json();
+      const rows =
+        json && json.ok && json.data && Array.isArray(json.data.data)
+          ? json.data.data
+          : [];
+      setData(rows);
+    } catch (e) {
+      console.error(e);
+      setData([]);
+    } finally {
+      setLoading(false);
+    }
+  })();
+}, []);
+
 
   if (unauth) return <p>กรุณาเข้าสู่ระบบ</p>;
   if (loading) return <p>Loading...</p>;
@@ -66,7 +92,7 @@ export default function EmployeesPage() {
       <h2 style={{ color: '#0f2f75' }}>Employees</h2>
       <div className="toolbar">
         <input className="input-sm" placeholder="ค้นหา ชื่อ/รหัส/แผนก" value={q} onChange={e => setQ(e.target.value)} />
-        <a className="btn-ghost" href="#">เพิ่ม/แก้ไข</a>
+        <a className="btn-ghost" href="/hr/employees/Add/">เพิ่ม/แก้ไข</a>
         <a className="btn-ghost" href="#">ตรวจความพร้อม (Ready Check)</a>
       </div>
 

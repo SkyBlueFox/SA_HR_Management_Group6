@@ -91,7 +91,7 @@ export default function Page(){
         <div className="separator">มีบัญชีแล้ว?</div>
 
         <div className="row">
-          <a className="btn" style={{flex:1,textAlign:'center',background:'#eef4ff',color:'#0b63ff'}} href="/auth/login">
+          <a className="btn" style={{flex:1,textAlign:'center',background:'#eef4ff',color:'#0b63ff'}} href="/login">
             เข้าสู่ระบบ
           </a>
         </div>

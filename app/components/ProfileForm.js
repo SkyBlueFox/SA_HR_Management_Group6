@@ -1,7 +1,17 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 
 export default function ProfileForm({ user }) {
+  const [role, setRole] = useState('');
+  
+  useEffect(() => {
+    const r = document.cookie
+      .split('; ')
+      .find(row => row.startsWith('role='))
+      ?.split('=')[1];
+    setRole(r || '');
+  }, []);
+
   // user = { id,name,email,department,manager,role,phone }
   const [show, setShow] = useState(false);
   const [oldPw, setOld] = useState('');
@@ -18,6 +28,42 @@ export default function ProfileForm({ user }) {
 
     alert('บันทึกรหัสผ่านแล้ว');
   }
+
+    const [education, setEdu] = useState('');
+    const [skills, setSkills] = useState('');
+    const [startDate, setStart] = useState('');
+    const [file, setFile] = useState(null);
+
+   async function updateProfile(e) {
+        e.preventDefault();
+        if (!education && !skills && !startDate && !file)
+          return alert('กรอกข้อมูลอย่างน้อย 1 ช่องหรือแนบไฟล์');
+
+  
+        const formData = new FormData();
+        formData.append('user_id', user.id);        // userId = ผู้ใช้ปัจจุบัน
+        formData.append('education', education);
+        formData.append('skills', skills);
+        formData.append('start_date', startDate);
+        if (file) formData.append('attachment', file);
+
+        try {
+          const res = await fetch('/api/auth/users/emp/update', {
+            method: 'POST',
+            body: formData,
+            credentials: 'include',
+          });
+
+          const data = await res.json();
+          if (!res.ok) throw new Error(data.message || 'อัปเดตไม่สำเร็จ');
+
+          alert('บันทึกข้อมูลเรียบร้อย');
+        } catch (err) {
+          console.error(err);
+          alert('เกิดข้อผิดพลาดระหว่างบันทึกข้อมูล');
+        }
+      }
+
 
   return (
     <div className="settings" style={{maxWidth:720}}>
@@ -37,7 +83,7 @@ export default function ProfileForm({ user }) {
       <div className="section">
         <h3>ข้อมูลงาน</h3>
         <div className="row" style={{gap:16}}>
-          <Info k="รหัสพนักงาน" v={user.id || '-'} />
+          <Info k="รหัสพนักงาน" v={user.emp_code || '-'} />
           <Info k="แผนก" v={user.department || '-'} />
           <Info k="หัวหน้า" v={user.manager || '-'} />
           <Info k="บทบาท" v={user.role || '-'} />
@@ -71,6 +117,57 @@ export default function ProfileForm({ user }) {
           <button className="btn" type="submit">บันทึกรหัสผ่าน</button>
         </div>
       </form>
+
+
+      {/* === เฉพาะ HR เท่านั้นที่เห็นฟอร์มนี้ === */}
+      {role === 'hr' && (
+        <form className="section" onSubmit={updateProfile}>
+          <h3>แก้ไขบัญชีพนักงาน</h3>
+
+          <div className="row">
+            <input
+              className="input"
+              style={{ flex: 1 }}
+              placeholder="การศึกษา"
+              value={education}
+              onChange={e => setEdu(e.target.value)}
+            />
+            <input
+              className="input"
+              style={{ flex: 1 }}
+              placeholder="ทักษะ"
+              value={skills}
+              onChange={e => setSkills(e.target.value)}
+            />
+            <div className="input-wrap" style={{ flex: 1 }}>
+              <input
+                className="input"
+                type="date"
+                placeholder="วันเริ่มงาน"
+                value={startDate}
+                onChange={e => setStart(e.target.value)}
+              />
+            </div>
+          </div>
+
+          <div className="row" style={{ marginTop: 8 }}>
+            <input
+              className="input"
+              type="file"
+              accept=".pdf,.jpg,.png,.doc,.docx"
+              onChange={e => setFile(e.target.files[0])}
+              style={{ flex: 1 }}
+            />
+          </div>
+
+          <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
+            <button className="btn" type="submit">บันทึกข้อมูล</button>
+          </div>
+        </form>
+      )}
+
+
+
     </div>
   );
 }

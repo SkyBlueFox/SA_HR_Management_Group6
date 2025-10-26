@@ -3,12 +3,18 @@ import ProfileForm from '../../../components/ProfileForm';
 
 export default async function Page({ params }) {
   const h = headers();
+  const cookie = h.get('cookie') || '';
+  const role = parseRole(cookie);  // ดึงค่า role จาก cookie
+
   const base = 'http://localhost:3000';
   const url = `${base}/api/auth/users/emp/${params.id}`;
 
   const res = await fetch(url, {
     cache: 'no-store',
-    headers: { cookie: h.get('cookie') || '' },
+    headers: {
+      cookie,                   // ส่ง cookie session
+      'x-user-role': role || '', // ส่ง role ของผู้ล็อกอินไปใน header
+    },
   });
 
   let user = {
@@ -26,7 +32,8 @@ export default async function Page({ params }) {
     if (json.ok && json.data) {
       const r = json.data;
       user = {
-        id: r.emp_number,
+        id: r.user_id,
+        emp_code: r.emp_number,
         name: r.user_name,
         email: r.email,
         department: r.department_name || '-',
@@ -38,4 +45,12 @@ export default async function Page({ params }) {
   }
 
   return <ProfileForm user={user} />;
+}
+
+// ===== helper function =====
+function parseRole(cookieStr) {
+  const match = cookieStr
+    .split('; ')
+    .find(row => row.startsWith('role='));
+  return match ? match.split('=')[1] : '';
 }

@@ -20,5 +20,12 @@ export async function POST(req: Request) {
   const res = NextResponse.json({ ok: true, role: user.role, name: user.name });
   res.cookies.set('session_token', token, { httpOnly: true, sameSite: 'lax', path: '/', maxAge });
   res.cookies.set('session_exp', String(expMs), { httpOnly: false, sameSite: 'lax', path: '/', maxAge });
+  res.cookies.set('role', user.role, {
+  httpOnly: false,
+  sameSite: 'lax',
+  path: '/',
+  maxAge,
+});
+
   return res;
 }
