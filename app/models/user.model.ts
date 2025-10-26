@@ -10,39 +10,12 @@ export type UserRow = RowDataPacket & {
   password: string;
 };
 
-// export async function findByEmail(email: string): Promise<UserRow | null> {
-//   const [rows] = await conn.execute<UserRow[]>(
-//     'SELECT user_id, name, role, email, password FROM users WHERE email=? LIMIT 1',
-//     [email]
-//   );
-//   if (!Array.isArray(rows) || rows.length === 0) return null;
-//   return rows[0];
-// }
-
-// export async function showUserEmployee(limit = 50, offset = 0) {
-//   const [rows] = await conn.execute<any[]>(
-//     `
-//     SELECT
-//       u.user_id, u.name AS user_name, u.email,
-//       e.employee_id, e.position,
-//       d.department_id, d.name AS department_name
-//     FROM users u
-//     LEFT JOIN employee   e ON e.user_id = u.user_id
-//     LEFT JOIN department d ON d.department_id = e.department_id
-//     WHERE u.role = 'employee'
-//     ORDER BY u.user_id
-//     LIMIT ? OFFSET ?
-//     `,
-//     [limit, offset]
-//   );
-//   return rows;
-// }
 
 export async function showUserEmployeeById(userId) {
   const [rows] = await conn.execute(`
     SELECT u.user_id, u.name AS user_name, u.email,
            e.employee_id, e.emp_number, e.position, e.phone,
-           d.department_id, d.department_name
+           d.department_id, d.department_name, d.lead_name
     FROM users u
     LEFT JOIN employee e ON e.user_id = u.user_id
     LEFT JOIN department d ON d.department_id = e.department_id
@@ -64,12 +37,25 @@ export async function showUserEmployee() {
       e.position,
       e.phone,
       d.department_id,
+      d.department_name,
       d.lead_name
     FROM users u
     LEFT JOIN employee e ON e.user_id = u.user_id
     LEFT JOIN department d ON e.department_id = d.department_id
     WHERE u.role = 'employee'
     ORDER BY u.user_id
+  `);
+
+  return rows;
+}
+
+
+export async function showUserLead() {
+  const [rows] = await conn.execute(`
+    SELECT user_id, name, email, role
+      FROM users
+      WHERE role = 'lead'
+      ORDER BY user_id
   `);
 
   return rows;
@@ -121,6 +107,28 @@ export async function createUserHr(
 
   return { ok: true, role: 'hr', name, email };
 }
+
+
+export async function createUserLead(
+  name: string,
+  email: string,
+  password: string
+) {
+  const [exist]: any = await conn.query('SELECT user_id FROM users WHERE email = ?', [email]);
+  if (exist.length > 0) {
+    throw new Error('DUPLICATE_EMAIL');
+  }
+
+  const hashed = await bcrypt.hash(password, 10);
+  const [resUser]: any = await conn.execute(
+    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, "lead")',
+    [name, email, hashed]
+  );
+  const userId = resUser.insertId;
+
+  return { user_id: userId, name, email, role: 'lead' };
+}
+
 
 export async function createUserEmployee(
   name: string,

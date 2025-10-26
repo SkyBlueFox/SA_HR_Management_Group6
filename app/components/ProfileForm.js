@@ -32,37 +32,66 @@ export default function ProfileForm({ user }) {
     const [education, setEdu] = useState('');
     const [skills, setSkills] = useState('');
     const [startDate, setStart] = useState('');
+    const [position, setpot] = useState('');
+    const [phone, setphone] = useState('');
     const [file, setFile] = useState(null);
 
    async function updateProfile(e) {
-        e.preventDefault();
-        if (!education && !skills && !startDate && !file)
-          return alert('กรอกข้อมูลอย่างน้อย 1 ช่องหรือแนบไฟล์');
+  e.preventDefault();
+  if (!position && !phone && !education && !skills && !startDate && !file && !departmentId)
+    return alert('กรอกข้อมูลอย่างน้อย 1 ช่องหรือแนบไฟล์');
 
-  
-        const formData = new FormData();
-        formData.append('user_id', user.id);        // userId = ผู้ใช้ปัจจุบัน
-        formData.append('education', education);
-        formData.append('skills', skills);
-        formData.append('start_date', startDate);
-        if (file) formData.append('attachment', file);
+  const formData = new FormData();
+  formData.append('user_id', user.id);
+  formData.append('education', education);
+  formData.append('skills', skills);
+  formData.append('start_date', startDate);
+  formData.append('position', position);
+  formData.append('phone', phone);
+  formData.append('department_id', departmentId);  
+  if (file) formData.append('attachment', file);
 
-        try {
-          const res = await fetch('/api/auth/users/emp/update', {
-            method: 'POST',
-            body: formData,
-            credentials: 'include',
-          });
+  try {
+    const res = await fetch('/api/auth/users/emp/update', {
+      method: 'POST',
+      body: formData,
+      credentials: 'include',
+    });
 
-          const data = await res.json();
-          if (!res.ok) throw new Error(data.message || 'อัปเดตไม่สำเร็จ');
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.message || 'อัปเดตไม่สำเร็จ');
 
-          alert('บันทึกข้อมูลเรียบร้อย');
-        } catch (err) {
-          console.error(err);
-          alert('เกิดข้อผิดพลาดระหว่างบันทึกข้อมูล');
-        }
-      }
+    alert('บันทึกข้อมูลเรียบร้อย');
+  } catch (err) {
+    console.error(err);
+    alert('เกิดข้อผิดพลาดระหว่างบันทึกข้อมูล');
+  }
+}
+
+
+
+      const [departments, setDepartments] = useState([]);
+      const [departmentId, setDepartmentId] = useState('');
+
+      useEffect(() => {
+        (async () => {
+          try {
+            const res = await fetch('/api/auth/department/list', {
+              credentials: 'include',
+            });
+            const json = await res.json();
+            if (json.ok && Array.isArray(json.data)) {
+              setDepartments(json.data);
+            } else {
+              setDepartments([]);
+            }
+          } catch (err) {
+            console.error('Fetch department error:', err);
+            setDepartments([]);
+          }
+        })();
+      }, []);
+
 
 
   return (
@@ -150,6 +179,44 @@ export default function ProfileForm({ user }) {
             </div>
           </div>
 
+
+          <div className="row" style={{ marginTop: 8 }}>
+            <input
+              className="input"
+              style={{ flex: 1 }}
+              placeholder="ตำแหน่ง"
+              value={position}
+              onChange={e => setpot(e.target.value)}
+            />
+            <input
+              className="input"
+              style={{ flex: 1 }}
+              placeholder="เบอร์โทร"
+              value={phone}
+              onChange={e => setphone(e.target.value)}
+            />
+
+           
+
+            
+          </div>
+
+           <div className="row" style={{marginTop: 8}}>
+            <select
+              className="input"
+              value={departmentId}
+              onChange={e => setDepartmentId(e.target.value)}
+            >
+              <option value="">เลือกแผนก</option>
+              {Array.isArray(departments) &&
+                departments.map(d => (
+                  <option key={d.department_id} value={d.department_id}>
+                    {d.department_name}
+                  </option>
+                ))}
+            </select>
+           </div>
+
           <div className="row" style={{ marginTop: 8 }}>
             <input
               className="input"
@@ -158,7 +225,11 @@ export default function ProfileForm({ user }) {
               onChange={e => setFile(e.target.files[0])}
               style={{ flex: 1 }}
             />
+            
           </div>
+
+          
+
 
           <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>
             <button className="btn" type="submit">บันทึกข้อมูล</button>

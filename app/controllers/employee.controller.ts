@@ -10,7 +10,10 @@ export async function POST(req) {
     const education = formData.get('education') || null;
     const skills = formData.get('skills') || null;
     const start_date = formData.get('start_date') || null;
+    const position = formData.get('position') || null;
+    const phone = formData.get('phone') || null;
     const file = formData.get('attachment');
+    const department_id = formData.get('department_id') || null
 
     let attachment_id: number | null = null;
 
@@ -38,6 +41,9 @@ export async function POST(req) {
       skills,
       start_date,
       attachment_id,
+      position,
+      phone,
+      department_id,
     });
 
     // ===== Log การแก้ไข =====

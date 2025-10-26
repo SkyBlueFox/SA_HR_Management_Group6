@@ -1,5 +1,6 @@
 import crypto from 'node:crypto';
-import { findByEmail, createUser, createUserEmployee,  verifyPassword, toPublic, type PublicUser, createUserHr, showUserEmployee, showUserEmployeeById } from '../models/user.model';
+import { findByEmail, createUser, createUserEmployee,  verifyPassword, toPublic, type PublicUser,createUserLead, createUserHr, showUserEmployee, showUserEmployeeById, showUserLead } from '../models/user.model';
+import { NextResponse } from 'next/server';
 
 type LoginOK = { ok: true; user: PublicUser; token: string; expMs: number; maxAge: number };
 type LoginFail = { ok: false; status: number; message: string };
@@ -72,6 +73,34 @@ export async function registerHRController(
   return { ok: true, status: 201, message: 'createUserHr registered successfully' };
 }
 
+export async function registerLeadController(req: Request) {
+  try {
+    const body = await req.json();
+    const { name, email, password } = body;
+    if (!name || !email || !password) {
+      return NextResponse.json({ ok: false, message: 'Missing fields' }, { status: 400 });
+    }
+
+    const user = await createUserLead(name, email, password);
+    return NextResponse.json({ ok: true, data: user });
+  } catch (err: any) {
+    if (err.message === 'DUPLICATE_EMAIL') {
+      return NextResponse.json({ ok: false, message: 'Email already exists' }, { status: 409 });
+    }
+    console.error(err);
+    return NextResponse.json({ ok: false, message: 'Server error' }, { status: 500 });
+  }
+}
+
+
+export async function getAllLead() {
+  try {
+    const data = await showUserLead();
+    return { ok: true, status: 200, data };
+  } catch (err: any) {
+    return { ok: false, status: 500, message: err.message };
+  }
+}
 
 export async function getAllEmployees() {
   try {

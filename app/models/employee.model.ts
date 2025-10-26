@@ -26,19 +26,26 @@ export const EmployeeModel = {
 
  async updateProfile(
     user_id: number,
-    data: { education?: string; skills?: string; start_date?: string; attachment_id?: number | null }
+    data: { position?: string; phone?: string; education?: string; skills?: string; start_date?: string; attachment_id?: number; department_id?: number | null }
     ): Promise<ResultSetHeader> {
-    const { education, skills, start_date, attachment_id } = data;
+    const { position, phone, education, skills, start_date, attachment_id, department_id } = data;
 
     // ตรวจว่ามีพนักงานอยู่จริงไหม + ดึงค่าเดิมมาใช้
     const [check]: any = await conn.query(
-        'SELECT emp_number, attachment_id FROM employee WHERE user_id = ?',
+        'SELECT emp_number, attachment_id, position, phone, start_date, education, skills FROM employee WHERE user_id = ?',
         [user_id]
     );
 
     if (!check.length) throw new Error('Employee not found');
     let emp_number = check[0].emp_number || null;
     let currentAttachment = check[0].attachment_id || null;
+    let currentposition = check[0].position || null;
+    let currentPhone = check[0].phone || null;
+    let currentDate = check[0].start_date || null;
+    let currentEducation = check[0].education || null;
+    let currentSkills = check[0].skills || null;
+    let currentDept = check[0].department_id || null;
+
 
     // ถ้ายังไม่มี emp_number → สร้างใหม่
     if (!emp_number) {
@@ -50,17 +57,26 @@ export const EmployeeModel = {
 
     // ใช้ attachment เดิมถ้าไม่มีไฟล์ใหม่
     const useAttachment = attachment_id || currentAttachment;
+    const usePosition = position || currentposition;
+    const usePhone = phone || currentPhone;
+    const useDate = start_date || currentDate;
+    const useEdu = education || currentEducation;
+    const useSki = skills || currentSkills;
+    const useDept = department_id || currentDept;
 
     // อัปเดตข้อมูล
     const [result] = await conn.query<ResultSetHeader>(
         `UPDATE employee 
-        SET education = ?, 
+        SET position = ?,
+            phone = ?,
+            education = ?, 
             skills = ?, 
             start_date = ?, 
-            attachment_id = ?, 
+            attachment_id = COALESCE(?, attachment_id), 
+            department_id = COALESCE(?, department_id),
             status = 'active'
         WHERE user_id = ?`,
-        [education || null, skills || null, start_date || null, useAttachment, user_id]
+        [usePosition|| null, usePhone || null, useEdu || null, useSki || null, useDate || null, useAttachment, useDept, user_id]
     );
 
     return result;
