@@ -17,10 +17,12 @@
 ## 4. สร้างไฟล์ .env.local
 ```
    DB_HOST=127.0.0.1
-   DB_PORT=3306
    DB_USER=dmuser
    DB_PASSWORD=1234
    DB_NAME=hrmsystem
+   DB_PORT=3306
+   NEXTAUTH_SECRET=your_random_secret
+   NEXTAUTH_URL=http://localhost:3000
 ```
 
 ## 5. ติดตั้ง dependencies และรันเซิร์ฟเวอร์
