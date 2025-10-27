@@ -8,7 +8,7 @@ export type LoginResult = LoginOK | LoginFail;
 
 export const UserController = {
 
-   async changePassword(
+  async changePassword(
     userId: number,
     oldPw: string,
     newPw: string,
@@ -33,21 +33,21 @@ export const UserController = {
     return { ok: true, status: 200, message: 'เปลี่ยนรหัสผ่านสำเร็จ' };
   },
 
-  async login(email: string,password: string): Promise<LoginResult> {
-    const user = await UserModel.findByEmail(email);
-    if (!user)
-      return { ok: false, status: 401, message: 'ไม่พบผู้ใช้' };
+  // async login(email: string,password: string): Promise<LoginResult> {
+  //   const user = await UserModel.findByEmail(email);
+  //   if (!user)
+  //     return { ok: false, status: 401, message: 'ไม่พบผู้ใช้' };
 
-    const ok = await UserModel.verifyPassword(password, user.password);
-    if (!ok)
-      return { ok: false, status: 401, message: 'รหัสผ่านไม่ถูกต้อง' };
+  //   const ok = await UserModel.verifyPassword(password, user.password);
+  //   if (!ok)
+  //     return { ok: false, status: 401, message: 'รหัสผ่านไม่ถูกต้อง' };
 
-    const token = crypto.randomUUID();
-    const maxAge = 60 * 60 * 3; // 3 ชม.
-    const expMs = Date.now() + maxAge * 1000;
+  //   const token = crypto.randomUUID();
+  //   const maxAge = 60 * 60 * 3; // 3 ชม.
+  //   const expMs = Date.now() + maxAge * 1000;
 
-    return { ok: true, user: toPublic(user), token, expMs, maxAge };
-  },
+  //   return { ok: true, user: toPublic(user), token, expMs, maxAge };
+  // },
 
   async registerUser(
     name: string,
@@ -74,7 +74,7 @@ export const UserController = {
     }
 
     // อนุญาตเฉพาะ HR หรือกรณี self-register employee
-    if (currentRole && currentRole !== 'HR' && roleRequest !== 'employee') {
+    if (currentRole && currentRole !== 'hr' && roleRequest !== 'employee') {
       return {
         ok: false,
         status: 403,
@@ -94,34 +94,33 @@ export const UserController = {
     };
   },
 
-  async listUsers(currentRole: string, roleFilter?: string) {
-    if (currentRole.toLowerCase() !== 'hr') {
+  async listUsers(currentRole: string, roleFilter?: string,  departmentId?: number) {
+    if (currentRole.toLowerCase() !== 'hr' && currentRole.toLocaleLowerCase() !== 'lead') {
       return { ok: false, status: 403, message: 'Forbidden' };
     }
 
-    const users = await UserModel.listUsers(roleFilter);
-    return { ok: true, status: 200, data: users };
+    return await UserModel.listUsers(roleFilter, departmentId);
   },
 
   async getUserById(targetId, currentRole, currentUserId) {
     if (!currentRole) return { ok: false, status: 401, message: 'Unauthorized' };
     const lower = currentRole.toLowerCase();
 
-    // HR → ดูได้ทุกคน
-    if (lower === 'hr') {
+    // HR Lead → ดูได้
+    if (lower === 'hr' || lower === 'lead') {
       const user = await UserModel.getUserWithDetails(targetId);
       return user
         ? { ok: true, status: 200, data: user }
         : { ok: false, status: 404, message: 'User not found' };
     }
 
-    // Lead → ดูลูกทีมของตัวเอง (ต้อง join employee-department ใน model)
-    if (lower === 'lead') {
-      const canView = await UserModel.isLeadOf(targetId, currentUserId);
-      if (!canView) return { ok: false, status: 403, message: 'Forbidden: not your employee' };
-      const user = await UserModel.getUserWithDetails(targetId);
-      return { ok: true, status: 200, data: user };
-    }
+    // // Lead → ดูลูกทีมของตัวเอง 
+    // if (lower === 'lead') {
+    //   // const canView = await UserModel.isLeadOf(targetId, currentUserId);
+    //   // if (!canView) return { ok: false, status: 403, message: 'Forbidden: not your employee' };
+    //   // const user = await UserModel.getUserWithDetails(targetId);
+    //   // return { ok: true, status: 200, data: user };
+    // }
 
     // Employee → ดูได้เฉพาะโปรไฟล์ตัวเอง
     if (lower === 'employee' && Number(targetId) !== Number(currentUserId)) {

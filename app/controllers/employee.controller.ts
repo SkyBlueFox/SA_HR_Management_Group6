@@ -7,7 +7,7 @@ import { EmployeeModel } from '../models/employee.model';
 export const EmployeeController = {
 
   async updateProfile(user_id: number, fields: any, currentRole?: string) {
-    if (currentRole?.toLowerCase() !== 'hr')
+    if (currentRole?.toLowerCase() !== 'hr' && currentRole?.toLowerCase() !== 'lead')
       return { ok: false, status: 403, message: 'Forbidden' };
 
     const emp = await EmployeeModel.getEmployeeByUserId(user_id);

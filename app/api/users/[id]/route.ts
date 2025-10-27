@@ -1,17 +1,16 @@
-import { cookies } from 'next/headers';
 import { NextResponse } from 'next/server';
 import { UserController } from '../../../controllers/user.controller';
-import { verifySession } from '../../../lib/auth';
+import { authOptions } from "../../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
 
 export async function GET(req, { params }) {
   try {
-    const session = await verifySession();
+    const session = await getServerSession(authOptions)
     if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
     
     const { id } = params;
-    const cookieStore = cookies();
-    const role = cookieStore.get('role')?.value;
-    const currentUserId = cookieStore.get('user_id')?.value;
+    const role = session.user.role?.toLowerCase()
+    const currentUserId = session.user.id
 
     const result = await UserController.getUserById(id, role, currentUserId);
 

@@ -1,27 +1,17 @@
 import { NextResponse } from 'next/server';
 import { DepartmentController } from '../../../controllers/department.controller';
-import { verifySession } from '../../../lib/auth';
+import { authOptions } from "../../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
 
 export async function POST(req: Request) {
   try {
-    const session = await verifySession();
-    if (!session) {
-      return NextResponse.json(
-        { ok: false, message: 'Unauthorized' },
-        { status: 401 }
-      );
-    }
-
+    const session = await getServerSession(authOptions)
+    if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+   
     const { department_name, lead_id } = await req.json();
 
     const cookie = req.headers.get('cookie') || '';
-    const role =
-      cookie
-        .split(';')
-        .map(c => c.trim())
-        .find(c => c.startsWith('role='))
-        ?.split('=')[1]
-        ?.trim()
+    const role = session.user.role?.toLowerCase()
 
     const result = await DepartmentController.createDepartment(
       department_name,

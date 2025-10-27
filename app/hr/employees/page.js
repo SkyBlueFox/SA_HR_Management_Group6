@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react'
 
 // export default function Page(){
 //   const [q,setQ]=useState('');
@@ -38,37 +39,36 @@ export default function EmployeesPage() {
   const [loading, setLoading] = useState(true);
   const [unauth, setUnauth] = useState(false);
 
-  useEffect(() => {
-    (async () => {
-      try {
-        const role = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('role='))
-        ?.split('=')[1]
-        ?.trim();
+  const { data: session, status } = useSession()
 
+  useEffect(() => {
+    if (status === 'loading') return 
+    if (!session?.user?.id) return    
+
+    const loadEmployeeData = async () => {
+      try {
+        const role = session.user.role
         if (!role || role.toLowerCase() !== 'hr') {
           setUnauth(true);
           return;
         }
-
-        const res = await fetch('/api/users?role=employee', { credentials: 'include' });
+        const res = await fetch(`/api/users?role=employee`)
         if (!res.ok) {
           setUnauth(true);
           return;
         }
-
-
-        const rows = await res.json();
-        setData(Array.isArray(rows) ? rows : []);
-      } catch (e) {
-        console.error('Employees fetch error:', e);
+        const { data } = await res.json()
+        setData(Array.isArray(data) ? data : [])
+   
+      } catch (err) {
+        console.error('Employees fetch error:', err);
         setData([]);
       } finally {
         setLoading(false);
       }
-    })();
-  }, []);
+    }
+    loadEmployeeData()
+  }, [session, status]);
 
   if (unauth) return <p>กรุณาเข้าสู่ระบบ</p>;
   if (loading) return <p>Loading...</p>;

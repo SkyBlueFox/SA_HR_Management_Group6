@@ -91,7 +91,7 @@ export default function UserEditPanel() {
           <input className="input" placeholder="อีเมล" value={email} onChange={e => setEmail(e.target.value)} />
           <input className="input" type="password" placeholder="รหัสผ่าน" value={pass} onChange={e => setPass(e.target.value)} />
           <select className="input" value={role} onChange={e => setRole(e.target.value)}>
-            <option value="emp">Employee</option>
+            <option value="employee">Employee</option>
             <option value="hr">HR</option>
             <option value="lead">Lead</option>
           </select>

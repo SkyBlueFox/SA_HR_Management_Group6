@@ -1,33 +1,19 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useSession } from 'next-auth/react';
 
 export default function ProfileForm({ user }) {
-  const [role, setRole] = useState('');
-  const [userId, setUserId] = useState('');
-  
-
-  useEffect(() => {
-    const getCookie = name => {
-      const match = document.cookie
-      .split('; ')
-      .find(row => row.startsWith(name + '='));
-      return match ? match.split('=')[1]?.trim() : '';
-    };
-
-    setRole(getCookie('role'));
-    setUserId(getCookie('user_id'));
-  }, []);
-
+  const { data: session } = useSession();
+  const role = session?.user?.role ?? '';
 
   // user = { id,name,email,department,manager,role,phone }
   const [show, setShow] = useState(false);
   const [oldPw, setOld] = useState('');
   const [newPw, setNew] = useState('');
-  const [cfPw,  setCf]  = useState('');
+  const [cfPw, setCf] = useState('');
 
   async function changePw(e) {
     e.preventDefault();
-
     if (!oldPw || !newPw) return alert('กรอกข้อมูลให้ครบ');
     if (newPw.length < 8) return alert('รหัสผ่านใหม่อย่างน้อย 8 ตัว');
     if (newPw !== cfPw) return alert('รหัสผ่านใหม่ไม่ตรงกัน');
@@ -38,15 +24,14 @@ export default function ProfileForm({ user }) {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          user_id: user.user_id,
+          user_id: userId,
           old_password: oldPw,
           new_password: newPw,
         }),
       });
-
       const data = await res.json();
-      if (!res.ok || !data.ok) throw new Error(data.message || 'เปลี่ยนรหัสไม่สำเร็จ');
-
+      if (!res.ok || !data.ok)
+        throw new Error(data.message || 'เปลี่ยนรหัสไม่สำเร็จ');
       alert('บันทึกรหัสผ่านเรียบร้อยแล้ว');
       setOld(''); setNew(''); setCf('');
     } catch (err) {
@@ -54,16 +39,21 @@ export default function ProfileForm({ user }) {
     }
   }
 
-    const [education, setEdu] = useState('');
-    const [skills, setSkills] = useState('');
-    const [startDate, setStart] = useState('');
-    const [position, setpot] = useState('');
-    const [phone, setphone] = useState('');
-    const [file, setFile] = useState(null);
+  const [education, setEdu] = useState('');
+  const [skills, setSkills] = useState('');
+  const [startDate, setStart] = useState('');
+  const [position, setpot] = useState('');
+  const [phone, setphone] = useState('');
+  const [file, setFile] = useState(null);
+  const [departments, setDepartments] = useState([]);
+  const [departmentId, setDepartmentId] = useState('');
 
-   async function updateProfile(e) {
+  async function updateProfile(e) {
     e.preventDefault();
-    if (!position && !phone && !education && !skills && !startDate && !file && !departmentId) return alert('กรอกข้อมูลอย่างน้อย 1 ช่องหรือแนบไฟล์');
+    if (
+      !position && !phone && !education &&
+      !skills && !startDate && !file && !departmentId
+    ) return alert('กรอกข้อมูลอย่างน้อย 1 ช่องหรือแนบไฟล์');
 
     const formData = new FormData();
     formData.append('user_id', user.user_id);
@@ -72,8 +62,9 @@ export default function ProfileForm({ user }) {
     formData.append('start_date', startDate);
     formData.append('position', position);
     formData.append('phone', phone);
-    formData.append('department_id', departmentId);  
+    formData.append('department_id', departmentId);
     if (file) formData.append('attachment', file);
+
     try {
       const res = await fetch('/api/employees/update-profile', {
         method: 'POST',
@@ -89,30 +80,19 @@ export default function ProfileForm({ user }) {
     }
   }
 
-
-
-      const [departments, setDepartments] = useState([]);
-      const [departmentId, setDepartmentId] = useState('');
-
-      useEffect(() => {
-        (async () => {
-          try {
-            const res = await fetch('/api/departments', {
-              credentials: 'include',
-            });
-            const json = await res.json();
-            if (json.ok && Array.isArray(json.data)) {
-              setDepartments(json.data);
-            } else {
-              setDepartments([]);
-            }
-          } catch (err) {
-            console.error('Fetch department error:', err);
-            setDepartments([]);
-          }
-        })();
-      }, []);
-
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/departments', { credentials: 'include' });
+        const json = await res.json();
+        if (json.ok && Array.isArray(json.data)) setDepartments(json.data);
+        else setDepartments([]);
+      } catch (err) {
+        console.error('Fetch department error:', err);
+        setDepartments([]);
+      }
+    })();
+  }, []);
 
 
   return (
@@ -170,7 +150,7 @@ export default function ProfileForm({ user }) {
 
 
       {/* === เฉพาะ HR เท่านั้นที่เห็นฟอร์มนี้ === */}
-      {role?.toLowerCase() === 'hr' && (
+      {(role?.toLowerCase() === 'hr' || role?.toLowerCase() === 'lead') && (
         <form className="section" onSubmit={updateProfile}>
           <h3>แก้ไขบัญชีพนักงาน</h3>
 

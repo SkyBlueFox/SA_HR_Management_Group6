@@ -1,19 +1,25 @@
-import { cookies } from 'next/headers';
+
 import { NextResponse } from 'next/server';
 import { UserController } from '../../controllers/user.controller';
-import { verifySession } from '../../lib/auth';
+import { authOptions } from "../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
 
 export async function GET(req: Request) {
   try {
-    const session = await verifySession();
+    const session = await getServerSession(authOptions)
     if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
-      
-    const role = cookies().get('role')?.value;
-    const { searchParams } = new URL(req.url);
-    const roleFilter = searchParams.get('role');
-    const result = await UserController.listUsers(role, roleFilter);
 
-    return NextResponse.json(result.data, { status: result.status });
+    const role = session.user.role?.toLowerCase()
+    if (session.user.role !== "hr" && session.user.role !== "lead") return NextResponse.json({ error: "forbidden", role }, { status: 403 })
+    
+    const { searchParams } = new URL(req.url);
+    const roleFilter = searchParams.get("role") || undefined
+    const departmentId = searchParams.get("department_id")
+      ? Number(searchParams.get("department_id"))
+      : undefined
+    const result = await UserController.listUsers(role, roleFilter, departmentId);
+
+    return NextResponse.json({ data: result })
   } catch (err) {
     console.error('List users error:', err);
     return NextResponse.json({ message: 'Server error' }, { status: 500 });

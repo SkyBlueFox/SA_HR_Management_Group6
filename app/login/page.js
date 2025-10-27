@@ -82,10 +82,10 @@
 'use client';
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
+import { signIn } from 'next-auth/react';
 
 export default function Page() {
   const r = useRouter();
-  const [role, setRole] = useState('HR'); 
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
@@ -95,38 +95,32 @@ export default function Page() {
   async function submit(e) {
     e.preventDefault();
     setErr('');
+    if (!email || !pass) return setErr('กรอกอีเมลและรหัสผ่าน');
 
-    if (!email || !pass) { setErr('กรอกอีเมลและรหัสผ่าน'); return; }
     try {
       setLoading(true);
-      const res = await fetch('/api/auth/login', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email, password: pass }),
+
+      const res = await signIn('credentials', {
+        email,
+        password: pass,
+        redirect: false,
       });
 
-      const data = await res.json();
-      if (!res.ok || !data.ok) {
-        setErr(data.message || 'เข้าสู่ระบบไม่สำเร็จ');
-        return;
-      }
+      if (res?.error) return setErr('อีเมลหรือรหัสผ่านไม่ถูกต้อง');
 
-      sessionStorage.setItem('user_name', data.name);
-      sessionStorage.setItem('user_role', data.role);
-      window.dispatchEvent(new Event('storage'));
+      const session = await fetch('/api/auth/session').then(r => r.json());
+      const role = session?.user?.role?.toLowerCase();
 
-      const role = data.role?.toLowerCase();
       if (role === 'hr') r.push('/hr/dashboard');
       else if (role === 'lead') r.push('/manager/dashboard');
       else r.push('/employee/profile');
-    } 
-    catch {
-        setErr('เชื่อมต่อไม่ได้');
-    } 
-    finally {
-        setLoading(false);
+    } catch {
+      setErr('เชื่อมต่อไม่ได้');
+    } finally {
+      setLoading(false);
     }
   }
+
   return (
     <div className="auth-wrap">
       <form onSubmit={submit} className="auth-card" aria-label="Login form">
@@ -135,39 +129,47 @@ export default function Page() {
 
         <div className="field">
           <label>อีเมล</label>
-          <input className="input" type="email" placeholder="you@company.com"
-                 value={email} onChange={e => setEmail(e.target.value)} />
+          <input
+            className="input"
+            type="email"
+            placeholder="you@company.com"
+            value={email}
+            onChange={e => setEmail(e.target.value)}
+          />
         </div>
 
         <div className="field">
           <label>รหัสผ่าน</label>
           <div className="input-wrap">
-            <input className="input" type={show ? 'text' : 'password'} placeholder="••••••••"
-                   value={pass} onChange={e => setPass(e.target.value)} />
-            <span className="eye" onClick={() => setShow(s => !s)} aria-label="toggle password">
+            <input
+              className="input"
+              type={show ? 'text' : 'password'}
+              placeholder="••••••••"
+              value={pass}
+              onChange={e => setPass(e.target.value)}
+            />
+            <span
+              className="eye"
+              onClick={() => setShow(s => !s)}
+              aria-label="toggle password"
+            >
               {show ? '🙈' : '👁️'}
             </span>
           </div>
         </div>
 
-        {/* <div className="field">
-          <label>บทบาท</label>
-          <select className="input" value={role} onChange={e => setRole(e.target.value.toUpperCase())}>
-            <option value="HR">HR</option>
-            <option value="MANAGER">หัวหน้า</option>
-            <option value="EMPLOYEE">พนักงาน</option>
-          </select>
-          <div className="help">เลือกบทบาทให้ตรงกับที่ลงทะเบียนไว้</div>
-        </div> */}
-
         <div className="actions">
-          <label style={{display:'flex',gap:8,alignItems:'center'}}>
+          <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" /> จำการเข้าสู่ระบบ
           </label>
           <a className="link" href="#">ลืมรหัสผ่าน</a>
         </div>
 
-        {err && <div style={{color:'#b91c1c',fontSize:12,marginTop:8}}>{err}</div>}
+        {err && (
+          <div style={{ color: '#b91c1c', fontSize: 12, marginTop: 8 }}>
+            {err}
+          </div>
+        )}
 
         <button className="btn btn-xl" type="submit" disabled={loading}>
           {loading ? 'กำลังเข้าสู่ระบบ…' : 'เข้าสู่ระบบ'}
@@ -176,7 +178,16 @@ export default function Page() {
         <div className="separator">หรือ</div>
 
         <div className="row">
-          <a className="btn" style={{flex:1,textAlign:'center',background:'#eef4ff',color:'#0b63ff'}} href="/register">
+          <a
+            className="btn"
+            style={{
+              flex: 1,
+              textAlign: 'center',
+              background: '#eef4ff',
+              color: '#0b63ff',
+            }}
+            href="/register"
+          >
             สมัครใช้งาน
           </a>
         </div>
@@ -184,3 +195,4 @@ export default function Page() {
     </div>
   );
 }
+

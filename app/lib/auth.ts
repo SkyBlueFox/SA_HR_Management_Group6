@@ -14,16 +14,4 @@
 // }
 
 
-import { cookies } from 'next/headers';
-
-export async function verifySession() {
-  const cookieStore = cookies();
-  const token = cookieStore.get('session_token')?.value;
-  const exp = cookieStore.get('session_exp')?.value;
-
-  if (!token || !exp) return null;
-  if (Date.now() > Number(exp)) return null;
-
-  return { token, ok: true };
-}
 

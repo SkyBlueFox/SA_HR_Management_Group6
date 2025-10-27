@@ -1,10 +1,14 @@
 import { NextResponse } from 'next/server';
 import { EmployeeController } from '../../../controllers/employee.controller';
+import { authOptions } from "../../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
 
 export async function POST(req: Request) {
   try {
-    const formData = await req.formData();
+    const session = await getServerSession(authOptions)
+    if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
 
+    const formData = await req.formData();
     const userId = Number(formData.get('user_id'));
     if (!userId)
       return NextResponse.json({ ok: false, status: 400, message: 'Missing user_id' });
@@ -19,14 +23,7 @@ export async function POST(req: Request) {
     const file = formData.get('attachment') as File | null;
     if (file && file.size > 0) fields.attachment = file;
 
-    const cookie = req.headers.get('cookie') || '';
-    const role = cookie
-    .split(';')
-    .map(c => c.trim())
-    .find(c => c.startsWith('role='))
-    ?.split('=')[1]
-    ?.trim();
-
+    const role = session.user.role?.toLowerCase()
 
     const result = await EmployeeController.updateProfile(userId, fields, role);
     return NextResponse.json(result, { status: result.status ?? 200 });

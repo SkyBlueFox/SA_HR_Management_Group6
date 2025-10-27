@@ -1,28 +1,16 @@
 import { NextResponse } from 'next/server';
 import { UserController } from '../../../controllers/user.controller';
-import { verifySession } from '../../../lib/auth';
+import { authOptions } from "../../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
 
 export async function POST(req: Request) {
   try {
-    const session = await verifySession();
+    const session = await getServerSession(authOptions)
     if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
 
     const { user_id, old_password, new_password } = await req.json();
-    const cookie = req.headers.get('cookie') || '';
-    const role = cookie
-      .split(';')
-      .map(c => c.trim())
-      .find(c => c.startsWith('role='))
-      ?.split('=')[1]
-      ?.trim();
-
-    const currentUserId = Number(
-      cookie
-        .split(';')
-        .find(c => c.trim().startsWith('user_id='))
-        ?.split('=')[1]
-    );
-
+    const role = session.user.role?.toLowerCase()
+    const currentUserId = session.user.id
  
     const result = await UserController.changePassword(
       Number(user_id),

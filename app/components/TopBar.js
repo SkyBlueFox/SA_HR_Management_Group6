@@ -15,34 +15,11 @@
 
 
 'use client';
-import { useEffect, useState } from 'react';
+import { useSession, signOut } from 'next-auth/react'
 
 export default function TopBar() {
-  const [user, setUser] = useState(null);
-
-  useEffect(() => {
-    const loadUser = () => {
-      const name = sessionStorage.getItem('user_name');
-      const role = sessionStorage.getItem('user_role');
-      if (name && role) setUser({ name, role });
-      else setUser(null);
-    };
-
-    loadUser();
-    window.addEventListener('storage', loadUser);
-    return () => window.removeEventListener('storage', loadUser);
-  }, []);
-
-  async function handleLogout() {
-    try {
-      await fetch('/api/auth/logout', { method: 'POST' });
-    } finally {
-      sessionStorage.removeItem('user_name');
-      sessionStorage.removeItem('user_role');
-      window.location.href = '/';
-    }
-  }
-
+  const { data: session} = useSession()
+  const user = session?.user
   return (
     <div className="topbar">
       <div style={{ width: 260 }} className="brand">HR Eval</div>
@@ -55,7 +32,11 @@ export default function TopBar() {
         <input className="search" placeholder="Search..." aria-label="Search" />
         <div className="icon" aria-label="Notifications">🔔</div>
         {user && (
-          <button className="btn" type="button" onClick={handleLogout}>
+          <button
+            className="btn"
+            type="button"
+            onClick={() => signOut({ callbackUrl: '/login' })}
+          >
             Logout
           </button>
         )}

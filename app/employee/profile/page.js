@@ -1,6 +1,8 @@
 'use client'
-import { useEffect, useState } from 'react';
+import { useSession } from 'next-auth/react'
+import { useEffect, useState } from 'react'
 import ProfileForm from '../../components/ProfileForm';
+
 
 // export default function Page(){
 //   const user = { name:'Somchai Rakdee', email:'somchai@company.com', department:'Engineering', manager:'Anan S.', role:'พนักงาน' };
@@ -9,41 +11,30 @@ import ProfileForm from '../../components/ProfileForm';
 
 
 export default function Page() {
-  const [user, setUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const { data: session, status } = useSession()
+  const [user, setUser] = useState(null)
 
   useEffect(() => {
-    (async () => {
+    if (status === 'loading') return 
+    if (!session?.user?.id) return    
+
+    const loadProfile = async () => {
       try {
-        const userId = document.cookie
-        .split('; ')
-        .find(row => row.startsWith('user_id='))
-        ?.split('=')[1] 
-        ?.trim();
-
-
-        if (!userId) {
-          setUser(null);
-          setLoading(false);
-          return;
-        }
-
-        const res = await fetch(`/api/users/${userId}`, { credentials: 'include' });
-        if (!res.ok) throw new Error('ไม่สามารถโหลดโปรไฟล์ได้');
-
-        const data = await res.json();
-        setUser(data || null);
+        const res = await fetch(`/api/users/${session.user.id}`)
+        if (!res.ok) throw new Error('โหลดโปรไฟล์ไม่สำเร็จ')
+        const data = await res.json()
+        setUser(data)
       } catch (err) {
-        console.error('Load profile error:', err);
-        setUser(null);
-      } finally {
-        setLoading(false);
+        console.error('Load profile error:', err)
       }
-    })();
-  }, []);
+    }
 
-  if (loading) return <p>Loading...</p>;
-  if (!user) return <p>ไม่พบข้อมูลผู้ใช้</p>;
+    loadProfile()
+  }, [session, status])
 
-  return <ProfileForm user={user} />;
+  if (status === 'loading') return <p>กำลังตรวจสอบเซสชัน...</p>
+  if (!session) return <p>กรุณาเข้าสู่ระบบ</p>
+  if (!user) return <p>กำลังโหลดข้อมูล...</p>
+
+  return <ProfileForm user={user} />
 }

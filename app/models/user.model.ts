@@ -19,6 +19,7 @@ export function toPublic(u: UserRow): PublicUser {
 
 export const UserModel = {
   async verifyPassword(plain: string, hash: string): Promise<boolean> { return bcrypt.compare(plain, hash); },
+
   async findByEmail(email: string) {
     const [rows] = await conn.execute<UserRow[]>('SELECT * FROM users WHERE email=? LIMIT 1', [email]);
     return rows.length > 0 ? rows[0] : null;
@@ -39,7 +40,7 @@ export const UserModel = {
     return { user_id: userId, name, email, role};
   },
 
-  async listUsers(roleFilter?: string) {
+  async listUsers(roleFilter?: string, departmentId?: number) {
     let sql = `
       SELECT
         u.user_id,
@@ -57,13 +58,17 @@ export const UserModel = {
       LEFT JOIN employee e ON e.user_id = u.user_id
       LEFT JOIN department d ON e.department_id = d.department_id
       LEFT JOIN users ld ON d.lead_id = ld.user_id
+      WHERE 1=1
     `;
-    
     const params: any[] = [];
 
     if (roleFilter) {
-      sql += ` WHERE u.role = ?`;
-      params.push(roleFilter);
+      sql += ` AND u.role = ?`;
+      params.push(roleFilter.toLowerCase());
+    }
+    if (departmentId) {
+      sql += ` AND d.department_id = ?`;
+      params.push(departmentId);
     }
 
     sql += ` ORDER BY u.user_id`;
@@ -71,6 +76,8 @@ export const UserModel = {
     const [rows] = await conn.query<RowDataPacket[]>(sql, params);
     return rows;
   },
+
+
 
 
   async getUserWithDetails(userId) {
