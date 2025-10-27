@@ -39,7 +39,7 @@ export default function TopBar() {
     } finally {
       sessionStorage.removeItem('user_name');
       sessionStorage.removeItem('user_role');
-      window.location.href = '/'; 
+      window.location.href = '/';
     }
   }
 
@@ -54,11 +54,14 @@ export default function TopBar() {
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
         <input className="search" placeholder="Search..." aria-label="Search" />
         <div className="icon" aria-label="Notifications">🔔</div>
-        <button className="btn" type="button" onClick={handleLogout}>
-          Logout
-        </button>
+        {user && (
+          <button className="btn" type="button" onClick={handleLogout}>
+            Logout
+          </button>
+        )}
       </div>
     </div>
   );
 }
+
 

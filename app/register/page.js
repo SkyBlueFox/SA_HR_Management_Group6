@@ -18,41 +18,37 @@ export default function Page(){
   //   r.push('/dashboard');
   // }
 
-
     async function submit(e) {
-    e.preventDefault();
-    setErr('');
+      e.preventDefault();
+      setErr('');
 
-    if (!name || !email || !pass) {
-      setErr('กรอกข้อมูลให้ครบ');
-      return;
-    }
-
-    try {
-      const res = await fetch('/api/auth/register/emp', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ name, email, password: pass}),
-      });
-
-      const data = await res.json();
-
-      if (!res.ok || !data.ok) {
-        throw new Error(data.message || 'สมัครไม่สำเร็จ');
+      if (!name || !email || !pass) {
+        setErr('กรอกข้อมูลให้ครบ');
+        return;
       }
 
-      alert('สมัครสำเร็จ');
-      setName('');
-      setEmail('');
-      setPass('');
-      setErr('');
-    } catch (err) {
-      setErr(err.message || 'เกิดข้อผิดพลาด');
+      try {
+        const res = await fetch('/api/auth/register', {  
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password: pass, role: 'employee' }),
+        });
+
+        const data = await res.json();
+
+        if (!res.ok || !data.ok) {
+          throw new Error(data.message || 'สมัครไม่สำเร็จ');
+        }
+
+        alert('สมัครสำเร็จ');
+        setName('');
+        setEmail('');
+        setPass('');
+        setErr('');
+      } catch (err) {
+        setErr(err.message || 'เกิดข้อผิดพลาด');
+      }
     }
-  }
-
-
-
 
   return (
     <div className="auth-wrap">

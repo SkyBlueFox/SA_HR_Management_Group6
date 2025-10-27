@@ -7,44 +7,42 @@ export default function UserEditPanel() {
   const [pass, setPass] = useState('');
   const [role, setRole] = useState('emp');
   const [deptName, setDeptName] = useState('');
-  const [leadId, setLeadId] = useState('');
 
   const [leads, setLeads] = useState([]);
-
-
-
-    useEffect(() => {
-        (async () => {
-          try {
-            const res = await fetch('/api/auth/users/lead', { credentials: 'include' });
-            const json = await res.json();
-            console.log('API data:', json);
-
-            // ต้องเจาะไปถึง json.data.data
-            if (json.ok && json.data && Array.isArray(json.data.data)) {
-              setLeads(json.data.data);
-            } else {
-              setLeads([]);
-            }
-          } catch (err) {
-            console.error('Fetch leads error:', err);
-            setLeads([]);
-          }
-        })();
-      }, []);
+  const [leadId, setLeadId] = useState('');
 
 
   async function registerUser(e) {
     e.preventDefault();
     if (!name || !email || !pass) return alert('กรอกข้อมูลให้ครบ');
-    const res = await fetch(`/api/auth/register/${role}`, {
+    const res = await fetch(`/api/auth/register/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password: pass }),
+      body: JSON.stringify({ name, email, password: pass, role}),
     });
     const data = await res.json();
     alert(data.ok ? 'เพิ่มบัญชีสำเร็จ' : data.error || 'เกิดข้อผิดพลาด');
   }
+
+
+  useEffect(() => {
+    (async () => {
+      try {
+        const res = await fetch('/api/users?role=lead', { credentials: 'include' });
+        const json = await res.json();
+        if (Array.isArray(json)) {
+          setLeads(json);
+        } else {
+          setLeads([]);
+        }
+
+      } catch (err) {
+        console.error('Fetch leads error:', err);
+        setLeads([]);
+      }
+    })();
+  }, []);
+
 
   async function addDept(e) {
     e.preventDefault();
@@ -53,7 +51,7 @@ export default function UserEditPanel() {
     if (!leadId) return alert('เลือกหัวหน้าแผนก');
 
     try {
-      const res = await fetch('/api/auth/department/create', {
+      const res = await fetch('/api/departments/create', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -119,14 +117,14 @@ export default function UserEditPanel() {
                 value={leadId}
                 onChange={e => setLeadId(e.target.value)}
               >
-                <option value="">เลือกหัวหน้าแผนก</option>
-                {Array.isArray(leads) &&
-                  leads.map(l => (
-                    <option key={l.user_id} value={l.user_id}>
-                      {l.name}
-                    </option>
-                  ))}
+                <option value="">เลือกหัวหน้า</option>
+                {leads.map(l => (
+                  <option key={l.user_id} value={l.user_id}>
+                    {l.user_name}
+                  </option>
+                ))}
               </select>
+
 
           </div>
         <div className="row" style={{ justifyContent: 'flex-end', marginTop: 8 }}>

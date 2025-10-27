@@ -1,122 +1,143 @@
 import crypto from 'node:crypto';
-import { findByEmail, createUser, createUserEmployee,  verifyPassword, toPublic, type PublicUser,createUserLead, createUserHr, showUserEmployee, showUserEmployeeById, showUserLead } from '../models/user.model';
-import { NextResponse } from 'next/server';
+import bcrypt from 'bcryptjs';
+import { toPublic, type PublicUser, UserModel, } from '../models/user.model';
 
 type LoginOK = { ok: true; user: PublicUser; token: string; expMs: number; maxAge: number };
 type LoginFail = { ok: false; status: number; message: string };
 export type LoginResult = LoginOK | LoginFail;
 
-export async function loginController(email: string, password: string): Promise<LoginResult> {
-  const user = await findByEmail(email);
-  if (!user) return { ok: false, status: 401, message: 'ไม่พบผู้ใช้' };
+export const UserController = {
 
-  const ok = await verifyPassword(password, user.password);
-  if (!ok) return { ok: false, status: 401, message: 'รหัสผ่านไม่ถูกต้อง' };
-
-  const token = crypto.randomUUID();
-  const maxAge = 60 * 60 * 3; // 3 ชม.
-  const expMs = Date.now() + maxAge * 1000;
-
-  return { ok: true, user: toPublic(user), token, expMs, maxAge };
-}
-
-export async function registerController(name: string, email: string, password: string, role: string) {
-  if (!name || !email || !password || !role) {
-    return { ok: false, status: 400, message: 'Missing fields' };
-  }
-
-  const exists = await findByEmail(email);
-  if (exists) {
-    return { ok: false, status: 400, message: 'Email already registered' };
-  }
-
-  await createUser(name, email, password, role);
-  return { ok: true, status: 201, message: 'User registered successfully' };
-}
-
-export async function registerEmployeeController(
-  name: string,
-  email: string,
-  password: string
-) {
-  if (!name || !email || !password) {
-    return { ok: false, status: 400, message: 'Missing fields' };
-  }
-
-  const exists = await findByEmail(email);
-  if (exists) {
-    return { ok: false, status: 400, message: 'Email already registered' };
-  }
-
-  await createUserEmployee(name, email, password);
-
-  return { ok: true, status: 201, message: 'Employee registered successfully' };
-}
-
-
-export async function registerHRController(
-  name: string,
-  email: string,
-  password: string
-) {
-  if (!name || !email || !password) {
-    return { ok: false, status: 400, message: 'Missing fields' };
-  }
-
-  const exists = await findByEmail(email);
-  if (exists) {
-    return { ok: false, status: 400, message: 'Email already registered' };
-  }
-
-  await createUserHr(name, email, password);
-
-  return { ok: true, status: 201, message: 'createUserHr registered successfully' };
-}
-
-export async function registerLeadController(req: Request) {
-  try {
-    const body = await req.json();
-    const { name, email, password } = body;
-    if (!name || !email || !password) {
-      return NextResponse.json({ ok: false, message: 'Missing fields' }, { status: 400 });
+   async changePassword(
+    userId: number,
+    oldPw: string,
+    newPw: string,
+    currentUserId: number,
+    role: string,
+  ) {
+    if (currentUserId !== userId && role.toLowerCase() !== 'hr') {
+      return { ok: false, status: 403, message: 'Forbidden: cannot change others password' };
     }
 
-    const user = await createUserLead(name, email, password);
-    return NextResponse.json({ ok: true, data: user });
-  } catch (err: any) {
-    if (err.message === 'DUPLICATE_EMAIL') {
-      return NextResponse.json({ ok: false, message: 'Email already exists' }, { status: 409 });
+    const user = await UserModel.findById(userId);
+    if (!user) {
+      return { ok: false, status: 404, message: 'ไม่พบผู้ใช้' };
     }
-    console.error(err);
-    return NextResponse.json({ ok: false, message: 'Server error' }, { status: 500 });
-  }
-}
+    const valid = await bcrypt.compare(oldPw, user.password);
+    if (!valid) {
+      return { ok: false, status: 401, message: 'รหัสผ่านเดิมไม่ถูกต้อง' };
+    }
+    const hashed = await bcrypt.hash(newPw, 10);
+    await UserModel.updatePassword(userId, hashed);
+
+    return { ok: true, status: 200, message: 'เปลี่ยนรหัสผ่านสำเร็จ' };
+  },
+
+  async login(email: string,password: string): Promise<LoginResult> {
+    const user = await UserModel.findByEmail(email);
+    if (!user)
+      return { ok: false, status: 401, message: 'ไม่พบผู้ใช้' };
+
+    const ok = await UserModel.verifyPassword(password, user.password);
+    if (!ok)
+      return { ok: false, status: 401, message: 'รหัสผ่านไม่ถูกต้อง' };
+
+    const token = crypto.randomUUID();
+    const maxAge = 60 * 60 * 3; // 3 ชม.
+    const expMs = Date.now() + maxAge * 1000;
+
+    return { ok: true, user: toPublic(user), token, expMs, maxAge };
+  },
+
+  async registerUser(
+    name: string,
+    email: string,
+    password: string,
+    roleRequest: string,
+    currentRole?: string
+  ) {
+    name = name.trim();
+    email = email.trim();
+    password = password.trim();
+    roleRequest = roleRequest.trim();
+
+    if (!name || !email || !password || !roleRequest)
+      return { ok: false, status: 400, message: 'Missing fields' };
+
+    // เช็กสิทธิ์: ห้ามสมัคร HR/Lead ถ้ายังไม่ login
+    if (!currentRole && (roleRequest === 'hr' || roleRequest === 'lead')) {
+      return {
+        ok: false,
+        status: 403,
+        message: 'Forbidden: cannot self-register HR or Lead',
+      };
+    }
+
+    // อนุญาตเฉพาะ HR หรือกรณี self-register employee
+    if (currentRole && currentRole !== 'HR' && roleRequest !== 'employee') {
+      return {
+        ok: false,
+        status: 403,
+        message: 'Forbidden: insufficient privileges',
+      };
+    }
+
+    const exists = await UserModel.findByEmail(email);
+    if (exists)
+      return { ok: false, status: 400, message: 'Email already registered' };
+
+    await UserModel.createUser(name, email, password, roleRequest);
+    return {
+      ok: true,
+      status: 201,
+      message: `User ${roleRequest} registered successfully`,
+    };
+  },
+
+  async listUsers(currentRole: string, roleFilter?: string) {
+    if (currentRole.toLowerCase() !== 'hr') {
+      return { ok: false, status: 403, message: 'Forbidden' };
+    }
+
+    const users = await UserModel.listUsers(roleFilter);
+    return { ok: true, status: 200, data: users };
+  },
+
+  async getUserById(targetId, currentRole, currentUserId) {
+    if (!currentRole) return { ok: false, status: 401, message: 'Unauthorized' };
+    const lower = currentRole.toLowerCase();
+
+    // HR → ดูได้ทุกคน
+    if (lower === 'hr') {
+      const user = await UserModel.getUserWithDetails(targetId);
+      return user
+        ? { ok: true, status: 200, data: user }
+        : { ok: false, status: 404, message: 'User not found' };
+    }
+
+    // Lead → ดูลูกทีมของตัวเอง (ต้อง join employee-department ใน model)
+    if (lower === 'lead') {
+      const canView = await UserModel.isLeadOf(targetId, currentUserId);
+      if (!canView) return { ok: false, status: 403, message: 'Forbidden: not your employee' };
+      const user = await UserModel.getUserWithDetails(targetId);
+      return { ok: true, status: 200, data: user };
+    }
+
+    // Employee → ดูได้เฉพาะโปรไฟล์ตัวเอง
+    if (lower === 'employee' && Number(targetId) !== Number(currentUserId)) {
+      return { ok: false, status: 403, message: 'Forbidden: not your profile' };
+    }
+
+    const user = await UserModel.getUserWithDetails(targetId);
+    return user
+      ? { ok: true, status: 200, data: user }
+      : { ok: false, status: 404, message: 'User not found' };
+  },
 
 
-export async function getAllLead() {
-  try {
-    const data = await showUserLead();
-    return { ok: true, status: 200, data };
-  } catch (err: any) {
-    return { ok: false, status: 500, message: err.message };
-  }
+
+
+
+
 }
 
-export async function getAllEmployees() {
-  try {
-    const data = await showUserEmployee();
-    return { ok: true, status: 200, data };
-  } catch (err: any) {
-    return { ok: false, status: 500, message: err.message };
-  }
-}
-
-export async function getEmployeeById(userId: number) {
-  try {
-    const data = await showUserEmployeeById(userId);
-    if (!data) return { ok: false, status: 404, message: 'Not found' };
-    return { ok: true, status: 200, data };
-  } catch (err: any) {
-    return { ok: false, status: 500, message: err.message };
-  }
-}

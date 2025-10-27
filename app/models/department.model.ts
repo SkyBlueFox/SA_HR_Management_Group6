@@ -19,19 +19,41 @@ export function toPublic(d: DepartmentRow): PublicDepartment {
 }
 
 export const DepartmentModel = {
-  async createDepartment(department_name: string, lead_id?: number | null) {
-    let lead_name: string | null = null;
-    if (lead_id) {
-      const [lead]: any = await conn.query('SELECT name FROM users WHERE user_id = ?', [lead_id]);
-      if (lead.length) lead_name = lead[0].name;
-    }
 
-    const [res]: any = await conn.execute(
-      'INSERT INTO department (department_name, lead_name, lead_id) VALUES (?, ?, ?)',
-      [department_name, lead_name, lead_id || null]
+  async createDepartment(name: string, lead_id: number | null, lead_name: string | null) {
+    const [res] = await conn.query<ResultSetHeader>(
+      `INSERT INTO department (department_name, lead_id, lead_name)
+       VALUES (?, ?, ?)`,
+      [name, lead_id, lead_name]
     );
+    return res.insertId;
+  },
 
-    return { department_id: res.insertId, department_name, lead_name, lead_id };
+  async findByName(name: string) {
+    const [rows]: any = await conn.query(
+      'SELECT * FROM department WHERE department_name = ?',
+      [name]
+    );
+    return rows[0] || null;
+  },
+
+  async findLeadNameById(lead_id: number | null): Promise<string | null> {
+    if (!lead_id) return null;
+    const [rows]: any = await conn.query(
+      'SELECT name FROM users WHERE user_id = ?',
+      [lead_id]
+    );
+    return rows.length ? rows[0].name : null;
+  },
+
+  async updateDepartmentLead(department_id: number, lead_id: number | null, lead_name: string | null) {
+    const [res] = await conn.query<ResultSetHeader>(
+      `UPDATE department
+       SET lead_id = ?, lead_name = ?
+       WHERE department_id = ?`,
+      [lead_id, lead_name, department_id]
+    );
+    return res.affectedRows > 0;
   },
 
   async listDepartments() {

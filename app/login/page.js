@@ -85,21 +85,18 @@ import { useState } from 'react';
 
 export default function Page() {
   const r = useRouter();
-  const [role, setRole] = useState('HR'); // ใช้แค่แสดงผล ไม่ส่งไป API
+  const [role, setRole] = useState('HR'); 
   const [show, setShow] = useState(false);
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
   const [err, setErr] = useState('');
   const [loading, setLoading] = useState(false);
 
-    async function submit(e) {
+  async function submit(e) {
     e.preventDefault();
     setErr('');
-    if (!email || !pass) {
-      setErr('กรอกอีเมลและรหัสผ่าน');
-      return;
-    }
 
+    if (!email || !pass) { setErr('กรอกอีเมลและรหัสผ่าน'); return; }
     try {
       setLoading(true);
       const res = await fetch('/api/auth/login', {
@@ -109,34 +106,27 @@ export default function Page() {
       });
 
       const data = await res.json();
-
       if (!res.ok || !data.ok) {
         setErr(data.message || 'เข้าสู่ระบบไม่สำเร็จ');
         return;
       }
 
-    sessionStorage.setItem('user_name', data.name);
-    sessionStorage.setItem('user_role', data.role);
-    window.dispatchEvent(new Event('storage'));
-    
-      switch (data.role?.toLowerCase()) {
-        case 'hr':
-          r.push('/hr/dashboard');
-          break;
-        case 'lead':
-          r.push('/manager/dashboard');
-          break;
-        default:
-          r.push('/employee/profile');
-      }
-    } catch (err) {
-      setErr('เชื่อมต่อไม่ได้');
-    } finally {
-      setLoading(false);
+      sessionStorage.setItem('user_name', data.name);
+      sessionStorage.setItem('user_role', data.role);
+      window.dispatchEvent(new Event('storage'));
+
+      const role = data.role?.toLowerCase();
+      if (role === 'hr') r.push('/hr/dashboard');
+      else if (role === 'lead') r.push('/manager/dashboard');
+      else r.push('/employee/profile');
+    } 
+    catch {
+        setErr('เชื่อมต่อไม่ได้');
+    } 
+    finally {
+        setLoading(false);
     }
   }
-
-
   return (
     <div className="auth-wrap">
       <form onSubmit={submit} className="auth-card" aria-label="Login form">

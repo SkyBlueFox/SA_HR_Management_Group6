@@ -39,52 +39,45 @@ export default function EmployeesPage() {
   const [unauth, setUnauth] = useState(false);
 
   useEffect(() => {
-  (async () => {
-    try {
-     
-      const role = document.cookie
+    (async () => {
+      try {
+        const role = document.cookie
         .split('; ')
         .find(row => row.startsWith('role='))
-        ?.split('=')[1];
+        ?.split('=')[1]
+        ?.trim();
 
-  
-      if (role !== 'hr') {
-        setUnauth(true);
+        if (!role || role.toLowerCase() !== 'hr') {
+          setUnauth(true);
+          return;
+        }
+
+        const res = await fetch('/api/users?role=employee', { credentials: 'include' });
+        if (!res.ok) {
+          setUnauth(true);
+          return;
+        }
+
+
+        const rows = await res.json();
+        setData(Array.isArray(rows) ? rows : []);
+      } catch (e) {
+        console.error('Employees fetch error:', e);
+        setData([]);
+      } finally {
         setLoading(false);
-        return;
       }
-
-      const res = await fetch('/api/auth/users/emp/list', {
-        credentials: 'include',
-      });
-
-      if (res.status === 401) {
-        setUnauth(true);
-        setLoading(false);
-        return;
-      }
-
-      const json = await res.json();
-      const rows =
-        json && json.ok && json.data && Array.isArray(json.data.data)
-          ? json.data.data
-          : [];
-      setData(rows);
-    } catch (e) {
-      console.error(e);
-      setData([]);
-    } finally {
-      setLoading(false);
-    }
-  })();
-}, []);
-
+    })();
+  }, []);
 
   if (unauth) return <p>กรุณาเข้าสู่ระบบ</p>;
   if (loading) return <p>Loading...</p>;
 
-  const list = data.filter(r =>
-    Object.values(r).join(' ').toLowerCase().includes(q.toLowerCase())
+  const list = (data || []).filter(r =>
+    Object.values(r)
+      .join(' ')
+      .toLowerCase()
+      .includes(q.toLowerCase())
   );
 
   return (

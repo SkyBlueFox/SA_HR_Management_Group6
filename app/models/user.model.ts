@@ -1,4 +1,5 @@
 import type { RowDataPacket } from 'mysql2/promise';
+import type { ResultSetHeader } from 'mysql2/promise';
 import { conn } from '../lib/db';
 import bcrypt from 'bcryptjs';
 
@@ -10,147 +11,124 @@ export type UserRow = RowDataPacket & {
   password: string;
 };
 
-
-export async function showUserEmployeeById(userId) {
-  const [rows] = await conn.execute(`
-    SELECT u.user_id, u.name AS user_name, u.email,
-           e.employee_id, e.emp_number, e.position, e.phone,
-           d.department_id, d.department_name, d.lead_name
-    FROM users u
-    LEFT JOIN employee e ON e.user_id = u.user_id
-    LEFT JOIN department d ON d.department_id = e.department_id
-    WHERE u.role='employee' AND u.user_id = ?
-    LIMIT 1
-  `, [userId]);
-  return rows[0] || null;
-}
-
-
-export async function showUserEmployee() {
-  const [rows] = await conn.execute(`
-    SELECT
-      u.user_id,
-      u.name AS user_name,
-      u.email,
-      e.employee_id,
-      e.emp_number,
-      e.position,
-      e.phone,
-      d.department_id,
-      d.department_name,
-      d.lead_name
-    FROM users u
-    LEFT JOIN employee e ON e.user_id = u.user_id
-    LEFT JOIN department d ON e.department_id = d.department_id
-    WHERE u.role = 'employee'
-    ORDER BY u.user_id
-  `);
-
-  return rows;
-}
-
-
-export async function showUserLead() {
-  const [rows] = await conn.execute(`
-    SELECT user_id, name, email, role
-      FROM users
-      WHERE role = 'lead'
-      ORDER BY user_id
-  `);
-
-  return rows;
-}
-
-
-export async function findByEmail(email: string) {
-  const [rows] = await conn.execute<UserRow[]>(
-    'SELECT * FROM users WHERE email=? LIMIT 1',
-    [email]
-  );
-  return rows.length > 0 ? rows[0] : null;
-}
-
-export async function verifyPassword(plain: string, hash: string): Promise<boolean> {
-  return bcrypt.compare(plain, hash);
-}
-
 export type PublicUser = Pick<UserRow, 'user_id' | 'name' | 'role' | 'email'>;
 export function toPublic(u: UserRow): PublicUser {
   const { user_id, name, role, email } = u;
   return { user_id, name, role, email };
 }
 
-export async function createUser(
-  name: string,
-  email: string,
-  password: string,
-  role: string
-) {
-  const hashed = await bcrypt.hash(password, 10);
-  await conn.execute(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)',
-    [name, email, hashed, role]
-  );
-}
+export const UserModel = {
+  async verifyPassword(plain: string, hash: string): Promise<boolean> { return bcrypt.compare(plain, hash); },
+  async findByEmail(email: string) {
+    const [rows] = await conn.execute<UserRow[]>('SELECT * FROM users WHERE email=? LIMIT 1', [email]);
+    return rows.length > 0 ? rows[0] : null;
+  },
+   async findById(id: number) {
+    const [rows]: any = await conn.query('SELECT * FROM users WHERE user_id = ?', [id]);
+    return rows[0] || null;
+  },
 
-export async function createUserHr(
-  name: string,
-  email: string,
-  password: string
-) {
-  const hashed = await bcrypt.hash(password, 10);
+  async createUser(name: string, email: string, password: string, role: string) {
+    const hashed = await bcrypt.hash(password, 10);
+    const [resUser]: any = await conn.execute('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)', [name, email, hashed, role]);
 
-  await conn.execute(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, "hr")',
-    [name, email, hashed]
-  );
+    const userId = resUser.insertId;
+    await conn.execute(
+      'INSERT INTO employee (user_id, emp_number, position, phone, education, skills, start_date, department_id, attachment_id) VALUES (?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)', 
+      [userId]);
+    return { user_id: userId, name, email, role};
+  },
 
-  return { ok: true, role: 'hr', name, email };
-}
+  async listUsers(roleFilter?: string) {
+    let sql = `
+      SELECT
+        u.user_id,
+        u.name AS user_name,
+        u.email,
+        u.role,
+        e.employee_id,
+        e.emp_number,
+        e.position,
+        e.phone,
+        d.department_id,
+        d.department_name,
+        ld.name AS lead_name
+      FROM users u
+      LEFT JOIN employee e ON e.user_id = u.user_id
+      LEFT JOIN department d ON e.department_id = d.department_id
+      LEFT JOIN users ld ON d.lead_id = ld.user_id
+    `;
+    
+    const params: any[] = [];
+
+    if (roleFilter) {
+      sql += ` WHERE u.role = ?`;
+      params.push(roleFilter);
+    }
+
+    sql += ` ORDER BY u.user_id`;
+
+    const [rows] = await conn.query<RowDataPacket[]>(sql, params);
+    return rows;
+  },
 
 
-export async function createUserLead(
-  name: string,
-  email: string,
-  password: string
-) {
-  const [exist]: any = await conn.query('SELECT user_id FROM users WHERE email = ?', [email]);
-  if (exist.length > 0) {
-    throw new Error('DUPLICATE_EMAIL');
-  }
+  async getUserWithDetails(userId) {
+    const [rows] = await conn.query<RowDataPacket[]>(
+      `
+      SELECT 
+        u.user_id,
+        u.name AS name,
+        u.email,
+        u.role,
+        e.emp_number,
+        e.position,
+        e.phone,
+        e.education,
+        e.skills,
+        e.start_date,
+        d.department_id,
+        d.department_name,
+        ld.name AS lead_name
+      FROM users u
+      LEFT JOIN employee e ON u.user_id = e.user_id
+      LEFT JOIN department d ON e.department_id = d.department_id
+      LEFT JOIN users ld ON d.lead_id = ld.user_id
+      WHERE u.user_id = ?
+      `,
+      [userId]
+    );
+    return rows.length > 0 ? rows[0] : null;
+  },
 
-  const hashed = await bcrypt.hash(password, 10);
-  const [resUser]: any = await conn.execute(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, "lead")',
-    [name, email, hashed]
-  );
-  const userId = resUser.insertId;
+  async isLeadOf(targetUserId: number, leadUserId: number): Promise<boolean> {
+     const [rows] = await conn.query<RowDataPacket[]>(
+      // `SELECT e.employee_id 
+      // FROM employee e
+      // JOIN department d ON e.department_id = d.department_id
+      // WHERE e.user_id = ? AND d.lead_id = ?`,
 
-  return { user_id: userId, name, email, role: 'lead' };
-}
+       `SELECT u.user_id
+        FROM users u
+        JOIN department d ON d.lead_id = ?
+        WHERE u.user_id = ?`,
+      [targetUserId, leadUserId]
+    );
+    return rows.length > 0;
+  },
+
+   async updatePassword(id: number, hash: string) {
+    const [res] = await conn.query<ResultSetHeader>(
+      'UPDATE users SET password = ? WHERE user_id = ?',
+      [hash, id]
+    );
+    return res.affectedRows > 0;
+  },
 
 
-export async function createUserEmployee(
-  name: string,
-  email: string,
-  password: string
-) {
-  const hashed = await bcrypt.hash(password, 10);
 
-  const [resUser]: any = await conn.execute(
-    'INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, "employee")',
-    [name, email, hashed]
-  );
-  const userId = resUser.insertId;
+};
 
-  // 2) ยังไม่รู้แผนก/ตำแหน่ง -> ใส่ NULL ไปก่อน
-  await conn.execute(
-    'INSERT INTO employee (user_id, emp_number, position, phone, department_id) VALUES (?, NULL, NULL, NULL, NULL)',
-    [userId]
-  );
-
-  return { user_id: userId, name, email, role: 'employee' };
-}
 
 
 
