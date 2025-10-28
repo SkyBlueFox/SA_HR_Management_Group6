@@ -9,8 +9,6 @@ export async function POST(req: Request) {
     if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
    
     const { department_name, lead_id } = await req.json();
-
-    const cookie = req.headers.get('cookie') || '';
     const role = session.user.role?.toLowerCase()
 
     const result = await DepartmentController.createDepartment(

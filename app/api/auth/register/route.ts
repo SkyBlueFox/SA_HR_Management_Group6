@@ -8,16 +8,7 @@ export async function POST(req: Request) {
         const session = await getServerSession(authOptions)
         const { name, email, password, role } = await req.json();
         const currentRole = session?.user?.role?.toLowerCase() || null
-        if (!currentRole && role !== "employee") {
-            return Response.json(
-            {
-                ok: false,
-                status: 403,
-                message: "Forbidden: only employee can self-register",
-            },
-            { status: 403 }
-            )
-        }
+        //console.log(currentRole, role)
         const result = await UserController.registerUser(name, email, password, role, currentRole);
         return NextResponse.json(result, { status: result.status });
   } catch (err) {

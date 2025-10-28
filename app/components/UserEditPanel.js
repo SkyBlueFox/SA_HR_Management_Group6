@@ -5,42 +5,24 @@ export default function UserEditPanel() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
-  const [role, setRole] = useState('emp');
+  const [role, setRole] = useState('employee');
   const [deptName, setDeptName] = useState('');
-
   const [leads, setLeads] = useState([]);
   const [leadId, setLeadId] = useState('');
 
-
-  async function registerUser(e) {
-    e.preventDefault();
-    if (!name || !email || !pass) return alert('กรอกข้อมูลให้ครบ');
-    const res = await fetch(`/api/auth/register/`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password: pass, role}),
-    });
-    const data = await res.json();
-    alert(data.ok ? 'เพิ่มบัญชีสำเร็จ' : data.error || 'เกิดข้อผิดพลาด');
-  }
-
-
   useEffect(() => {
-    (async () => {
+    const loadRoleLeadData = async () => {
       try {
         const res = await fetch('/api/users?role=lead', { credentials: 'include' });
-        const json = await res.json();
-        if (Array.isArray(json)) {
-          setLeads(json);
-        } else {
-          setLeads([]);
-        }
-
+        const { data } = await res.json()
+        setLeads(Array.isArray(data) ? data : [])
       } catch (err) {
         console.error('Fetch leads error:', err);
         setLeads([]);
-      }
-    })();
+      } 
+    } 
+    loadRoleLeadData()
+  
   }, []);
 
 
@@ -75,6 +57,18 @@ export default function UserEditPanel() {
       console.error(err);
       alert('เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์');
     }
+  }
+
+  async function registerUser(e) {
+    e.preventDefault();
+    if (!name || !email || !pass) return alert('กรอกข้อมูลให้ครบ');
+    const res = await fetch(`/api/auth/register/`, {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({ name, email, password: pass, role}),
+    });
+    const data = await res.json();
+    alert(data.ok ? 'เพิ่มบัญชีสำเร็จ' : data.error || 'เกิดข้อผิดพลาด');
   }
 
 

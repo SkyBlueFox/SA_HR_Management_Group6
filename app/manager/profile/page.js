@@ -16,10 +16,10 @@ export default function Page() {
   const { data: session, status } = useSession()
   const [user, setUser] = useState(null)
 
-  useEffect(() => {
-    if (status === 'loading') return 
-    if (!session?.user?.id) return    
+ 
 
+
+  useEffect(() => {
     const loadProfile = async () => {
       try {
         const res = await fetch(`/api/users/${session.user.id}`)
@@ -34,9 +34,13 @@ export default function Page() {
     loadProfile()
   }, [session, status])
 
-  if (status === 'loading') return <p>กำลังตรวจสอบเซสชัน...</p>
+
+  if (status === 'loading') return 
+  if (!session?.user?.id) return    
   if (!session) return <p>กรุณาเข้าสู่ระบบ</p>
   if (!user) return <p>กำลังโหลดข้อมูล...</p>
+
+  
 
   return <ProfileForm user={user} />
 }

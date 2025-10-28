@@ -40,7 +40,7 @@ export const DepartmentController = {
 }
 
 
-export async function listDepartmentController() {
+export async function listDepartment() {
   try {
     const rows = await DepartmentModel.listDepartments();
     return NextResponse.json({ ok: true, data: rows });

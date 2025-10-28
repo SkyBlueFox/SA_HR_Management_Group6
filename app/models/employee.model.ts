@@ -18,7 +18,7 @@ export type EmployeeRow = RowDataPacket & {
 export const EmployeeModel = {
   async getEmployeeByUserId(user_id: number) {
     const [rows]: any = await conn.query(
-      'SELECT * FROM employee WHERE user_id = ?',
+      'SELECT * FROM Employee WHERE user_id = ?',
       [user_id]
     );
     return rows[0] || null;
@@ -27,16 +27,16 @@ export const EmployeeModel = {
   async ensureEmpNumber(user_id: number, emp_number: string | null) {
     if (emp_number) return emp_number;
 
-    const [rows]: any = await conn.query('SELECT MAX(employee_id) AS lastId FROM employee');
+    const [rows]: any = await conn.query('SELECT MAX(employee_id) AS lastId FROM Employee');
     const next = (rows[0].lastId || 0) + 1;
     const newEmpNumber = `EMP${String(next).padStart(3, '0')}`;
-    await conn.query('UPDATE employee SET emp_number = ? WHERE user_id = ?', [newEmpNumber, user_id]);
+    await conn.query('UPDATE Employee SET emp_number = ? WHERE user_id = ?', [newEmpNumber, user_id]);
     return newEmpNumber;
   },
 
   async updateEmployee(user_id: number, data: any) {
     const [result] = await conn.query<ResultSetHeader>(
-      `UPDATE employee 
+      `UPDATE Employee 
       SET position = ?, phone = ?, education = ?, skills = ?, start_date = ?, 
           department_id = ?, attachment_id = ?, status = 'active'
       WHERE user_id = ?`,

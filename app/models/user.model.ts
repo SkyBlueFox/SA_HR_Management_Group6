@@ -21,21 +21,21 @@ export const UserModel = {
   async verifyPassword(plain: string, hash: string): Promise<boolean> { return bcrypt.compare(plain, hash); },
 
   async findByEmail(email: string) {
-    const [rows] = await conn.execute<UserRow[]>('SELECT * FROM users WHERE email=? LIMIT 1', [email]);
+    const [rows] = await conn.execute<UserRow[]>('SELECT * FROM Users WHERE email=? LIMIT 1', [email]);
     return rows.length > 0 ? rows[0] : null;
   },
    async findById(id: number) {
-    const [rows]: any = await conn.query('SELECT * FROM users WHERE user_id = ?', [id]);
+    const [rows]: any = await conn.query('SELECT * FROM Users WHERE user_id = ?', [id]);
     return rows[0] || null;
   },
 
   async createUser(name: string, email: string, password: string, role: string) {
     const hashed = await bcrypt.hash(password, 10);
-    const [resUser]: any = await conn.execute('INSERT INTO users (name, email, password, role) VALUES (?, ?, ?, ?)', [name, email, hashed, role]);
+    const [resUser]: any = await conn.execute('INSERT INTO Users (name, email, password, role) VALUES (?, ?, ?, ?)', [name, email, hashed, role]);
 
     const userId = resUser.insertId;
     await conn.execute(
-      'INSERT INTO employee (user_id, emp_number, position, phone, education, skills, start_date, department_id, attachment_id) VALUES (?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)', 
+      'INSERT INTO Employee (user_id, emp_number, position, phone, education, skills, start_date, department_id, attachment_id) VALUES (?, NULL, NULL, NULL, NULL, NULL, NULL, NULL, NULL)', 
       [userId]);
     return { user_id: userId, name, email, role};
   },
@@ -55,10 +55,10 @@ export const UserModel = {
         d.department_id,
         d.department_name,
         ld.name AS lead_name
-      FROM users u
-      LEFT JOIN employee e ON e.user_id = u.user_id
-      LEFT JOIN department d ON e.department_id = d.department_id
-      LEFT JOIN users ld ON d.lead_id = ld.user_id
+      FROM Users u
+      LEFT JOIN Employee e ON e.user_id = u.user_id
+      LEFT JOIN Department d ON e.department_id = d.department_id
+      LEFT JOIN Users ld ON d.lead_id = ld.user_id
       WHERE 1=1
     `;
     const params: any[] = [];
@@ -98,10 +98,10 @@ export const UserModel = {
         d.department_id,
         d.department_name,
         ld.name AS lead_name
-      FROM users u
-      LEFT JOIN employee e ON u.user_id = e.user_id
-      LEFT JOIN department d ON e.department_id = d.department_id
-      LEFT JOIN users ld ON d.lead_id = ld.user_id
+      FROM Users u
+      LEFT JOIN Employee e ON u.user_id = e.user_id
+      LEFT JOIN Department d ON e.department_id = d.department_id
+      LEFT JOIN Users ld ON d.lead_id = ld.user_id
       WHERE u.user_id = ?
       `,
       [userId]
@@ -117,8 +117,8 @@ export const UserModel = {
       // WHERE e.user_id = ? AND d.lead_id = ?`,
 
        `SELECT u.user_id
-        FROM users u
-        JOIN department d ON d.lead_id = ?
+        FROM Users u
+        JOIN Department d ON d.lead_id = ?
         WHERE u.user_id = ?`,
       [targetUserId, leadUserId]
     );
@@ -127,7 +127,7 @@ export const UserModel = {
 
    async updatePassword(id: number, hash: string) {
     const [res] = await conn.query<ResultSetHeader>(
-      'UPDATE users SET password = ? WHERE user_id = ?',
+      'UPDATE Users SET password = ? WHERE user_id = ?',
       [hash, id]
     );
     return res.affectedRows > 0;

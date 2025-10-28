@@ -66,6 +66,8 @@ export const UserController = {
     }
 
     const exists = await UserModel.findByEmail(email);
+  
+
     if (exists)
       return { ok: false, status: 400, message: 'Email already registered' };
 

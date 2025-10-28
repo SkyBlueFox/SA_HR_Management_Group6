@@ -22,7 +22,7 @@ export const DepartmentModel = {
 
   async createDepartment(name: string, lead_id: number | null, lead_name: string | null) {
     const [res] = await conn.query<ResultSetHeader>(
-      `INSERT INTO department (department_name, lead_id, lead_name)
+      `INSERT INTO Department (department_name, lead_id, lead_name)
        VALUES (?, ?, ?)`,
       [name, lead_id, lead_name]
     );
@@ -31,7 +31,7 @@ export const DepartmentModel = {
 
   async findByName(name: string) {
     const [rows]: any = await conn.query(
-      'SELECT * FROM department WHERE department_name = ?',
+      'SELECT * FROM Department WHERE department_name = ?',
       [name]
     );
     return rows[0] || null;
@@ -40,7 +40,7 @@ export const DepartmentModel = {
   async findLeadNameById(lead_id: number | null): Promise<string | null> {
     if (!lead_id) return null;
     const [rows]: any = await conn.query(
-      'SELECT name FROM users WHERE user_id = ?',
+      'SELECT name FROM Users WHERE user_id = ?',
       [lead_id]
     );
     return rows.length ? rows[0].name : null;
@@ -48,7 +48,7 @@ export const DepartmentModel = {
 
   async updateDepartmentLead(department_id: number, lead_id: number | null, lead_name: string | null) {
     const [res] = await conn.query<ResultSetHeader>(
-      `UPDATE department
+      `UPDATE Department
        SET lead_id = ?, lead_name = ?
        WHERE department_id = ?`,
       [lead_id, lead_name, department_id]
@@ -59,7 +59,7 @@ export const DepartmentModel = {
   async listDepartments() {
     const [rows]: any = await conn.query(`
       SELECT department_id, department_name
-      FROM department
+      FROM Department
       ORDER BY department_id
     `);
     return rows;

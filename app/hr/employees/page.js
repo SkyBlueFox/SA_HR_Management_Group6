@@ -43,9 +43,6 @@ export default function EmployeesPage() {
   const { data: session, status } = useSession()
 
   useEffect(() => {
-    if (status === 'loading') return 
-    if (!session?.user?.id) return    
-
     const loadEmployeeData = async () => {
       try {
         const role = session.user.role
@@ -94,8 +91,8 @@ export default function EmployeesPage() {
 
   if (unauth) return <p>กรุณาเข้าสู่ระบบ</p>;
   if (loading) return <p>Loading...</p>;
-
-
+  if (status === 'loading') return 
+  if (!session?.user?.id) return    
 
   return (
     <div>
