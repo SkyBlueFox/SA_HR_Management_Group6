@@ -51,56 +51,39 @@ export default async function Page() {
   const users = json.data || [] 
 
   return (
-    //   <div>
-    //     <h2 style={{ color: "#0f2f75" }}>
-    //       Team Overview • {lead.department_name}
-    //     </h2>
-    //     {users.length > 0 ? (
-    //       users.map(u => (
-    //         <div key={u.user_id} className="pill">
-    //           <div>{u.emp_number} - {u.user_name}</div>
-    //           <div>{u.department_name}</div>
-    //           <div>-</div>
-    //           <div>in_progress</div>
-    //           <div>{u.lead_name || '-'}</div>
-    //         </div>
-    //       ))
-    //     ) : (
-    //       <p>ไม่มีพนักงานในแผนกนี้</p>
-    //     )}
-    // </div>
-     <div>
-      <h2 style={{ color: "#0f2f75" }}>พนักงานในแผนก</h2>
-      {users.length > 0 ? (
-        <table style={{ width: "100%", borderCollapse: "collapse" }}>
-          <thead>
-            <tr>
-              <th>ID</th>
-              <th>ชื่อ</th>
-              <th>อีเมล</th>
-              <th>ตำแหน่ง</th>
-              <th>เบอร์โทร</th>
-              <th>แผนก</th>
-              <th>หัวหน้า</th>
-            </tr>
-          </thead>
-          <tbody>
-            {users.map(u => (
-              <tr key={u.user_id}>
-                <td>{u.user_id}</td>
-                <td>{u.user_name}</td>
-                <td>{u.email}</td>
-                <td>{u.position || "-"}</td>
-                <td>{u.phone || "-"}</td>
-                <td>{u.department_name || "-"}</td>
-                <td>{u.lead_name || "-"}</td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
-      ) : (
-        <p>ไม่มีพนักงานในแผนกนี้</p>
-      )}
+
+    <div>
+      <h2 style={{ color: "#0f2f75" }}>
+        Team Overview • {lead.department_name}
+      </h2>
+      <div className="table-card">
+        <div
+          style={{
+            display: "grid",
+            gridTemplateColumns: "2fr 1fr 1fr 1fr 1fr",
+            gap: 12,
+            marginBottom: 8,
+            color: "#64748B",
+          }}
+        >
+          <strong>พนักงาน</strong>
+          <strong>แผนก</strong>
+          <strong>-</strong>
+          <strong>สถานะ</strong>
+          <strong>หัวหน้า</strong>
+        </div>
+
+        {users.length > 0 &&
+          users.map((u) => (
+            <div key={u.user_id} className="pill">
+              <div>{u.emp_number || "-"} - {u.user_name || "-"}</div>
+              <div>{u.department_name || "-"}</div>
+              <div>-</div>
+              <div>in_progress</div>
+              <div>{u.lead_name || "-"}</div>
+            </div>
+          ))}
+      </div>
     </div>
   )
 }

@@ -1,5 +1,6 @@
 'use client';
 import { useState, useEffect } from 'react';
+import { useRouter } from 'next/navigation'
 import { useSession } from 'next-auth/react'
 
 // export default function Page(){
@@ -38,7 +39,7 @@ export default function EmployeesPage() {
   const [data, setData] = useState([]);
   const [loading, setLoading] = useState(true);
   const [unauth, setUnauth] = useState(false);
-
+  const router = useRouter()
   const { data: session, status } = useSession()
 
   useEffect(() => {
@@ -70,15 +71,31 @@ export default function EmployeesPage() {
     loadEmployeeData()
   }, [session, status]);
 
+  async function handleReadyCheck(e) {
+    e.preventDefault()
+    if (!data.length) return alert('ยังไม่มีข้อมูลพนักงาน')
+
+    const allActive = data.every(u => u.role === 'employee' && u.status === 'active')
+    if (allActive) alert('มีความพร้อม')
+    else {
+      const r = data.find(u => u.status !== 'active') // หาคนแรกที่ยังไม่พร้อม แล้วไปหน้าแก้ไขโปรไฟล์
+      if (r) router.push(`/hr/employees/${r.user_id}`)
+    }
+  }
+
+  const filtered = data.filter(u => {
+  const t = q.toLowerCase()
+    return (
+      u.user_name?.toLowerCase().includes(t) ||
+      u.emp_number?.toLowerCase().includes(t) ||
+      u.department_name?.toLowerCase().includes(t)
+    )
+  })
+
   if (unauth) return <p>กรุณาเข้าสู่ระบบ</p>;
   if (loading) return <p>Loading...</p>;
 
-  const list = (data || []).filter(r =>
-    Object.values(r)
-      .join(' ')
-      .toLowerCase()
-      .includes(q.toLowerCase())
-  );
+
 
   return (
     <div>
@@ -86,7 +103,7 @@ export default function EmployeesPage() {
       <div className="toolbar">
         <input className="input-sm" placeholder="ค้นหา ชื่อ/รหัส/แผนก" value={q} onChange={e => setQ(e.target.value)} />
         <a className="btn-ghost" href="/hr/employees/Add/">เพิ่ม/แก้ไข</a>
-        <a className="btn-ghost" href="#">ตรวจความพร้อม (Ready Check)</a>
+        <a className="btn-ghost" href="#" onClick={handleReadyCheck}>ตรวจความพร้อม (Ready Check)</a>
       </div>
 
       <div className="table-card">
@@ -94,9 +111,9 @@ export default function EmployeesPage() {
           <strong>รหัส</strong><strong>ชื่อ</strong><strong>แผนก</strong><strong>หัวหน้า</strong><span />
         </div>
 
-        {list.length === 0 && <div className="pill"><em>ไม่พบข้อมูล</em></div>}
+        {filtered.length === 0 && <div className="pill"><em>ไม่พบข้อมูล</em></div>}
 
-        {list.map((r, i) => (
+        {filtered.map((r, i) => (
           <div
             key={r.user_id ?? i}
             className="pill"
@@ -109,6 +126,7 @@ export default function EmployeesPage() {
             <div><a className="btn" href={`/hr/employees/${r.user_id}`}>โปรไฟล์</a></div>
           </div>
         ))}
+
       </div>
     </div>
   );

@@ -51,6 +51,7 @@ export const UserModel = {
         e.emp_number,
         e.position,
         e.phone,
+        e.status,
         d.department_id,
         d.department_name,
         ld.name AS lead_name

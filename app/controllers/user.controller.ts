@@ -1,4 +1,3 @@
-import crypto from 'node:crypto';
 import bcrypt from 'bcryptjs';
 import { toPublic, type PublicUser, UserModel, } from '../models/user.model';
 
@@ -32,22 +31,6 @@ export const UserController = {
 
     return { ok: true, status: 200, message: 'เปลี่ยนรหัสผ่านสำเร็จ' };
   },
-
-  // async login(email: string,password: string): Promise<LoginResult> {
-  //   const user = await UserModel.findByEmail(email);
-  //   if (!user)
-  //     return { ok: false, status: 401, message: 'ไม่พบผู้ใช้' };
-
-  //   const ok = await UserModel.verifyPassword(password, user.password);
-  //   if (!ok)
-  //     return { ok: false, status: 401, message: 'รหัสผ่านไม่ถูกต้อง' };
-
-  //   const token = crypto.randomUUID();
-  //   const maxAge = 60 * 60 * 3; // 3 ชม.
-  //   const expMs = Date.now() + maxAge * 1000;
-
-  //   return { ok: true, user: toPublic(user), token, expMs, maxAge };
-  // },
 
   async registerUser(
     name: string,
