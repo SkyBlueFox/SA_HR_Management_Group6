@@ -6,10 +6,29 @@ import { UserController } from '../../../controllers/user.controller';
 export async function POST(req: Request) {
     try {
         const session = await getServerSession(authOptions)
-        const { name, email, password, role } = await req.json();
+        const { name, email, password, roleRequest } = await req.json();
         const currentRole = session?.user?.role?.toLowerCase() || null
         //console.log(currentRole, role)
-        const result = await UserController.registerUser(name, email, password, role, currentRole);
+
+         // เช็กสิทธิ์: ห้ามสมัคร HR/Lead ถ้ายังไม่ login
+      if (!currentRole && (roleRequest === 'hr' || roleRequest === 'lead')) {
+            return {
+            ok: false,
+            status: 403,
+            message: 'Forbidden: cannot self-register HR or Lead',
+            };
+      }
+      
+      // อนุญาตเฉพาะ HR หรือกรณี self-register employee
+      if (currentRole && currentRole !== 'hr' && roleRequest !== 'employee') {
+            return {
+            ok: false,
+            status: 403,
+            message: 'Forbidden: insufficient privileges',
+            };
+      }
+
+        const result = await UserController.registerUser(name, email, password, roleRequest);
         return NextResponse.json(result, { status: result.status });
   } catch (err) {
         console.error('Register error:', err);

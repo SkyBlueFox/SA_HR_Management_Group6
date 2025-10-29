@@ -31,19 +31,10 @@ export const EvaluationModel = {
     return res.insertId
   },
 
-
-
-//   async findEvaluation(evaluation_id: number) {
-//     const [rows] = await conn.query<EvaluationRow[]>(
-//       `SELECT * FROM Evaluation WHERE evaluation_id = ?`,
-//       [evaluation_id]
-//     );
-//     return rows[0] || null;
-//   }
-
-  async findByEvaluator(evaluator_id: number): Promise<RowDataPacket[]> {
+    async listEvaluations(userId: number, role: string): Promise<RowDataPacket[]> {
     const [rows] = await conn.query<RowDataPacket[]>(`
       SELECT 
+        emp.emp_number,
         e.evaluation_id,
         e.status,
         e.total_score,
@@ -52,17 +43,20 @@ export const EvaluationModel = {
         r.start_date,
         r.end_date,
         gs.schema_name,
-        u.name AS employee_name,
-        d.department_name
-      FROM Evaluation e
-      JOIN Employee emp ON e.employee_id = emp.employee_id
-      JOIN Users u ON emp.user_id = u.user_id
-      JOIN Department d ON emp.department_id = d.department_id
-      JOIN EvalRound r ON e.round_id = r.round_id
-      JOIN GradeSchema gs ON e.schema_id = gs.schema_id
-      WHERE e.evaluator_id = ?
-      ORDER BY e.status, u.name;
-    `, [evaluator_id])
+        ue.name AS employee_name,   -- ชื่อผู้ถูกประเมิน
+        d.department_name,
+        ul.name AS evaluator_name   -- ชื่อหัวหน้า 
+        FROM Evaluation e
+        JOIN Employee emp ON e.employee_id = emp.employee_id
+        JOIN Users ue ON emp.user_id = ue.user_id           -- ผู้ถูกประเมิน
+        JOIN Users ul ON e.evaluator_id = ul.user_id        -- ผู้ประเมิน
+        JOIN Department d ON emp.department_id = d.department_id
+        JOIN EvalRound r ON e.round_id = r.round_id
+        JOIN GradeSchema gs ON e.schema_id = gs.schema_id
+        WHERE (? = 'hr' OR e.evaluator_id = ?)
+        ORDER BY e.created_at DESC
+    `, [role, userId])
+
     return rows
   },
 
@@ -95,7 +89,15 @@ export const EvaluationModel = {
             WHERE evaluation_id = ? AND item_id = ?
             `, [s.score_value, s.comment, evaluation_id, s.item_id])
         }
+
+        await conn.query(`
+            UPDATE Evaluation
+            SET status = 'submitted',
+                updated_at = CURRENT_TIMESTAMP
+            WHERE evaluation_id = ?
+        `, [evaluation_id])
     },
+
 
 
 };

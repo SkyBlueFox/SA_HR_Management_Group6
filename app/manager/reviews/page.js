@@ -37,12 +37,16 @@ export default function Page() {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch('/api/evaluation/')
+      const res = await fetch('/api/evaluation', { cache: 'no-store' })
       const data = await res.json()
-      if (data.ok) setEvaluations(data.data)
+      if (data.ok) {
+        const drafts = data.data.filter(ev => ev.status === 'draft')
+        setEvaluations(drafts)
+      }
     }
     load()
   }, [])
+
 
   return (
     <div>

@@ -11,13 +11,7 @@ export const UserController = {
     userId: number,
     oldPw: string,
     newPw: string,
-    currentUserId: number,
-    role: string,
   ) {
-    if (currentUserId !== userId && role.toLowerCase() !== 'hr') {
-      return { ok: false, status: 403, message: 'Forbidden: cannot change others password' };
-    }
-
     const user = await UserModel.findById(userId);
     if (!user) {
       return { ok: false, status: 404, message: 'ไม่พบผู้ใช้' };
@@ -37,7 +31,6 @@ export const UserController = {
     email: string,
     password: string,
     roleRequest: string,
-    currentRole?: string
   ) {
     name = name.trim();
     email = email.trim();
@@ -47,23 +40,6 @@ export const UserController = {
     if (!name || !email || !password || !roleRequest)
       return { ok: false, status: 400, message: 'Missing fields' };
 
-    // เช็กสิทธิ์: ห้ามสมัคร HR/Lead ถ้ายังไม่ login
-    if (!currentRole && (roleRequest === 'hr' || roleRequest === 'lead')) {
-      return {
-        ok: false,
-        status: 403,
-        message: 'Forbidden: cannot self-register HR or Lead',
-      };
-    }
-
-    // อนุญาตเฉพาะ HR หรือกรณี self-register employee
-    if (currentRole && currentRole !== 'hr' && roleRequest !== 'employee') {
-      return {
-        ok: false,
-        status: 403,
-        message: 'Forbidden: insufficient privileges',
-      };
-    }
 
     const exists = await UserModel.findByEmail(email);
   
@@ -79,11 +55,7 @@ export const UserController = {
     };
   },
 
-  async listUsers(currentRole: string, roleFilter?: string,  departmentId?: number) {
-    if (currentRole.toLowerCase() !== 'hr' && currentRole.toLocaleLowerCase() !== 'lead') {
-      return { ok: false, status: 403, message: 'Forbidden' };
-    }
-
+  async listUsers(roleFilter?: string,  departmentId?: number) {
     return await UserModel.listUsers(roleFilter, departmentId);
   },
 

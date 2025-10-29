@@ -57,8 +57,8 @@ export const EvaluationController = {
     return { ok: true, createdCount: count }
   },
 
-    async listForLead(evaluator_id: number) {
-        return await EvaluationModel.findByEvaluator(evaluator_id)
+    async listEvaluations(userId: number, role: string) {
+        return await EvaluationModel.listEvaluations(userId, role)
     },
 
     

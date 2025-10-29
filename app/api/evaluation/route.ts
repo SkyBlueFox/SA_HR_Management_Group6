@@ -11,13 +11,13 @@ export async function GET() {
       return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
     const role = session.user.role?.toLowerCase()
-    if (role !== 'lead')
+    if (role !== 'lead' && role !== 'hr')
       return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
 
-    const leadId = session.user.id
-    const result = await EvaluationController.listForLead(leadId)
+    const userId = session.user.id
+    const data = await EvaluationController.listEvaluations(userId, role)
 
-    return NextResponse.json({ ok: true, data: result }, { status: 200 })
+    return NextResponse.json({ ok: true, data }, { status: 200 })
   } catch (err: any) {
     console.error('Get evaluations for lead error:', err)
     return NextResponse.json({ ok: false, message: err.message }, { status: 500 })

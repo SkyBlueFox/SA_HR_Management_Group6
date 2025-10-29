@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     const departmentId = searchParams.get("department_id")
       ? Number(searchParams.get("department_id"))
       : undefined
-    const result = await UserController.listUsers(role, roleFilter, departmentId);
+    const result = await UserController.listUsers(roleFilter, departmentId);
 
     return NextResponse.json({ data: result })
   } catch (err) {
@@ -41,13 +41,14 @@ export async function POST(req: Request) {
     const { user_id, old_password, new_password } = await req.json();
     const role = session.user.role?.toLowerCase()
     const currentUserId = session.user.id
+    if (currentUserId !== Number(user_id) && role !== 'hr') {
+      return { ok: false, status: 403, message: 'Forbidden: cannot change others password' };
+    }
  
     const result = await UserController.changePassword(
       Number(user_id),
       old_password,
       new_password,
-      currentUserId,
-      role
     );
 
     return NextResponse.json(result, { status: result.status });

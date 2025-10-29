@@ -16,6 +16,10 @@ export async function POST(req: Request) {
     const userId = Number(formData.get('user_id'));
     if (!userId)
       return NextResponse.json({ ok: false, status: 400, message: 'Missing user_id' });
+    
+    const role = session.user.role?.toLowerCase()
+    if (role?.toLowerCase() !== 'hr' && role?.toLowerCase() !== 'lead')
+      return { ok: false, status: 403, message: 'Forbidden' };
 
     // แปลง field เป็น object
     const fields: Record<string, any> = {};
@@ -26,10 +30,6 @@ export async function POST(req: Request) {
     // แนบไฟล์ (ถ้ามี)
     const file = formData.get('attachment') as File | null;
     if (file && file.size > 0) fields.attachment = file;
-
-    const role = session.user.role?.toLowerCase()
-    if (role?.toLowerCase() !== 'hr' && role?.toLowerCase() !== 'lead')
-      return { ok: false, status: 403, message: 'Forbidden' };
 
     const result = await EmployeeController.updateProfile(userId, fields, role);
     return NextResponse.json(result, { status: result.status ?? 200 });
