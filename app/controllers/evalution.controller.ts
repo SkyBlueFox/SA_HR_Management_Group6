@@ -55,6 +55,12 @@ export const EvaluationController = {
     } await EvalRoundModel.updateStatus(round_id, 'active')
 
     return { ok: true, createdCount: count }
-  }
+  },
+
+    async listForLead(evaluator_id: number) {
+        return await EvaluationModel.findByEvaluator(evaluator_id)
+    },
+
+    
 
 };

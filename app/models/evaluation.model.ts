@@ -33,13 +33,69 @@ export const EvaluationModel = {
 
 
 
-  async findEvaluation(evaluation_id: number) {
-    const [rows] = await conn.query<EvaluationRow[]>(
-      `SELECT * FROM Evaluation WHERE evaluation_id = ?`,
-      [evaluation_id]
-    );
-    return rows[0] || null;
-  }
+//   async findEvaluation(evaluation_id: number) {
+//     const [rows] = await conn.query<EvaluationRow[]>(
+//       `SELECT * FROM Evaluation WHERE evaluation_id = ?`,
+//       [evaluation_id]
+//     );
+//     return rows[0] || null;
+//   }
+
+  async findByEvaluator(evaluator_id: number): Promise<RowDataPacket[]> {
+    const [rows] = await conn.query<RowDataPacket[]>(`
+      SELECT 
+        e.evaluation_id,
+        e.status,
+        e.total_score,
+        e.grade,
+        r.round_name,
+        r.start_date,
+        r.end_date,
+        gs.schema_name,
+        u.name AS employee_name,
+        d.department_name
+      FROM Evaluation e
+      JOIN Employee emp ON e.employee_id = emp.employee_id
+      JOIN Users u ON emp.user_id = u.user_id
+      JOIN Department d ON emp.department_id = d.department_id
+      JOIN EvalRound r ON e.round_id = r.round_id
+      JOIN GradeSchema gs ON e.schema_id = gs.schema_id
+      WHERE e.evaluator_id = ?
+      ORDER BY e.status, u.name;
+    `, [evaluator_id])
+    return rows
+  },
+
+  async getEvaluationDetail(evaluation_id: number) {
+    const [evalRows]: any = await conn.query(`
+        SELECT e.evaluation_id, e.status, u.name AS employee_name, r.round_name
+        FROM Evaluation e
+        JOIN Employee emp ON e.employee_id = emp.employee_id
+        JOIN Users u ON emp.user_id = u.user_id
+        JOIN EvalRound r ON e.round_id = r.round_id
+        WHERE e.evaluation_id = ?;
+    `, [evaluation_id])
+
+    const [scoreRows]: any = await conn.query(`
+        SELECT gi.item_id, gi.item_name, gi.weight, gi.max_score,
+            es.score_value, es.comment
+        FROM EvaluationScore es
+        JOIN GradeItem gi ON es.item_id = gi.item_id
+        WHERE es.evaluation_id = ?;
+    `, [evaluation_id])
+
+    return { evaluation: evalRows[0], scores: scoreRows }
+    },
+
+    async updateScores(evaluation_id: number, scores: any[]) {
+        for (const s of scores) {
+            await conn.query(`
+            UPDATE EvaluationScore
+            SET score_value = ?, comment = ?
+            WHERE evaluation_id = ? AND item_id = ?
+            `, [s.score_value, s.comment, evaluation_id, s.item_id])
+        }
+    },
 
 
 };

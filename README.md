@@ -28,3 +28,6 @@
 ## 5. ติดตั้ง dependencies และรันเซิร์ฟเวอร์
    ```npm install```
   ``` npm run dev```
+
+## 6. Test-ดูคำสั่งสร้างตาราง SQL จากโฟลเดอร์ sql-test 
+   ```ไฟล์ชื่อ schema.sql```

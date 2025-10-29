@@ -4,6 +4,7 @@ import { authOptions } from "../auth/[...nextauth]/route";
 import { getServerSession } from "next-auth";
 import { EvalRoundController } from '../../controllers/evalround.controller';
 
+//ดูรอบประเมิน
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions)

@@ -3,6 +3,7 @@ import { getServerSession } from 'next-auth'
 import { authOptions } from '../auth/[...nextauth]/route'
 import { GradeController } from '../../controllers/grade.controller'
 
+//ดูชุดประเมิน
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions)
