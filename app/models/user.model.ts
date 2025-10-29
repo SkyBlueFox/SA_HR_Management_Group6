@@ -19,7 +19,7 @@ export function toPublic(u: UserRow): PublicUser {
 }
 
 export const UserModel = {
-  async verifyPassword(plain: string, hash: string): Promise<boolean> { return bcrypt.compare(plain, hash); },
+ // async verifyPassword(plain: string, hash: string): Promise<boolean> { return bcrypt.compare(plain, hash); },
 
   async findByEmail(email: string) {
     const [rows] = await conn.execute<UserRow[]>('SELECT * FROM Users WHERE email=? LIMIT 1', [email]);

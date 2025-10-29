@@ -1,4 +1,4 @@
-import bcrypt from "bcrypt"
+import bcrypt from "bcryptjs"
 import { UserModel } from "../models/user.model"
 
 export async function verifyUser(email, password) {
