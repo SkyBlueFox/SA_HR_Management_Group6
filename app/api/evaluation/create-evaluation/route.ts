@@ -19,7 +19,7 @@ export async function POST(req: Request) {
       department_id,
       round_id,
       schema_id,
-      evaluator_id: session.user.id,
+      //evaluator_id: session.user.id,
       max_score
     })
 
