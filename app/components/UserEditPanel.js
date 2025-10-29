@@ -33,7 +33,7 @@ export default function UserEditPanel() {
     if (!leadId) return alert('เลือกหัวหน้าแผนก');
 
     try {
-      const res = await fetch('/api/departments/create', {
+      const res = await fetch('/api/departments/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',

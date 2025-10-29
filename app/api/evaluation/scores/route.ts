@@ -1,6 +1,8 @@
 import { NextResponse } from 'next/server'
 import { EvaluationModel } from '../../../models/evaluation.model'
 
+
+//บันทึกคะแนน
 export async function POST(req: Request) {
   try {
     const { evaluation_id, scores } = await req.json()

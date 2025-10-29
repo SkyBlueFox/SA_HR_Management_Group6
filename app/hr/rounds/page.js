@@ -21,7 +21,7 @@ export default function Page(){
   useEffect(() => {
     const loadRounds = async () => {
       try {
-        const res = await fetch(`/api/evaluation/`)
+        const res = await fetch(`/api/evaluation/rounds`)
         const { data } = await res.json()
         setRound(Array.isArray(data) ? data : [])
         
@@ -49,7 +49,7 @@ export default function Page(){
     }
 
     try {
-      const res = await fetch('/api/evaluation/create-round/', {
+      const res = await fetch('/api/evaluation/rounds', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

@@ -19,7 +19,7 @@ export default function ProfileForm({ user }) {
     if (newPw !== cfPw) return alert('รหัสผ่านใหม่ไม่ตรงกัน');
 
     try {
-      const res = await fetch('/api/users/change-password', {
+      const res = await fetch('/api/users/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
@@ -66,7 +66,7 @@ export default function ProfileForm({ user }) {
     if (file) formData.append('attachment', file);
 
     try {
-      const res = await fetch('/api/employees/update-profile', {
+      const res = await fetch('/api/employees/', {
         method: 'POST',
         body: formData,
         credentials: 'include',

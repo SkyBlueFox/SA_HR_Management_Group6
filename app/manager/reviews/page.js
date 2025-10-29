@@ -37,7 +37,7 @@ export default function Page() {
 
   useEffect(() => {
     async function load() {
-      const res = await fetch('/api/evaluation/list-for-lead')
+      const res = await fetch('/api/evaluation/')
       const data = await res.json()
       if (data.ok) setEvaluations(data.data)
     }

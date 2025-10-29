@@ -91,7 +91,7 @@ export default function ReviewPage() {
 
   async function submit(e) {
     e.preventDefault()
-    const res = await fetch('/api/evaluation/update-score', {
+    const res = await fetch('/api/evaluation/scores', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ evaluation_id, scores })

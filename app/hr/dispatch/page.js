@@ -22,7 +22,7 @@ export default function Page(){
   useEffect(() => {
     async function loadRounds() {
       try {
-        const res = await fetch('/api/evaluation?status=draft')
+        const res = await fetch('/api/evaluation/rounds?status=draft')
         const data = await res.json()
         if (data.ok) setRounds(data.data)
       } catch (err) {
@@ -36,7 +36,7 @@ export default function Page(){
   useEffect(() => {
     async function loadSchemas() {
       try {
-        const res = await fetch('/api/grade?status=active')
+        const res = await fetch('/api/grade-schema?status=active')
         const data = await res.json()
         if (data.ok) setSchemas(data.data)
       } catch (err) {
@@ -69,7 +69,7 @@ export default function Page(){
 
     setLoading(true)
     try {
-      const res = await fetch('/api/evaluation/create-evaluation', {
+      const res = await fetch('/api/evaluation/', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({

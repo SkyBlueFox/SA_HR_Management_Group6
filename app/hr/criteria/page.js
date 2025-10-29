@@ -18,8 +18,8 @@ export default function Page(){
 
 
   const { data: session, status } = useSession()
-  const [schemaName, setSchemaName] = useState('แบบประเมินพนักงานทั่วไป')
-  const [description, setDescription] = useState('ใช้ในรอบกลางปี 2568')
+  const [schemaName, setSchemaName] = useState('')
+  const [description, setDescription] = useState('')
   const [rows, setRows] = useState([
     { name: 'Performance', weight: 60 },
     { name: 'Behavior', weight: 40 }
@@ -44,7 +44,7 @@ export default function Page(){
     if (total !== 100) return alert('น้ำหนักรวมต้อง = 100%')
 
     try {
-      const res = await fetch('/api/evaluation/create-criteria', {
+      const res = await fetch('/api/evaluation/scores', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
