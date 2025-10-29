@@ -118,6 +118,12 @@ export const UserController = {
       : { ok: false, status: 404, message: 'User not found' };
   },
 
+   async getActiveEmployeesByDepartment(department_id: number) {
+    if (!department_id) throw new Error('ต้องระบุ department_id')
+
+    const employees = await UserModel.findActiveEmployeesByDepartment(department_id)
+    return employees
+  },
 
 
 

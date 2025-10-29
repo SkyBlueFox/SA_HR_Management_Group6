@@ -3,10 +3,8 @@ import { DepartmentModel } from '../models/department.model';
 
 
 export const DepartmentController = {
-  async createDepartment(name: string, lead_id: number | null, currentRole?: string) {
-    if (currentRole?.toLowerCase() !== 'hr') {
-      return { ok: false, status: 403, message: 'Forbidden: HR only' };
-    }
+  async createDepartment(name: string, lead_id: number | null) {
+  
     if (!name?.trim()) {
       return { ok: false, status: 400, message: 'Missing department name' };
     }

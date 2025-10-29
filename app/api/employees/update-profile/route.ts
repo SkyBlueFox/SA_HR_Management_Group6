@@ -24,6 +24,8 @@ export async function POST(req: Request) {
     if (file && file.size > 0) fields.attachment = file;
 
     const role = session.user.role?.toLowerCase()
+    if (role?.toLowerCase() !== 'hr' && role?.toLowerCase() !== 'lead')
+      return { ok: false, status: 403, message: 'Forbidden' };
 
     const result = await EmployeeController.updateProfile(userId, fields, role);
     return NextResponse.json(result, { status: result.status ?? 200 });

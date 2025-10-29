@@ -10,11 +10,12 @@ export async function POST(req: Request) {
    
     const { department_name, lead_id } = await req.json();
     const role = session.user.role?.toLowerCase()
+    if (role?.toLowerCase() !== 'hr') return { ok: false, status: 403, message: 'Forbidden: HR only' };
+    
 
     const result = await DepartmentController.createDepartment(
       department_name,
       lead_id,
-      role
     );
 
     return NextResponse.json(result, { status: result.status });

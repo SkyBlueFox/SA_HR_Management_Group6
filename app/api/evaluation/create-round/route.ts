@@ -9,18 +9,18 @@ export async function POST(req: Request) {
     if (!session)
       return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-    const { status, name, description, start_date, end_date } = await req.json()
+    const {round_name,  start_date, end_date,  status, description, } = await req.json()
     const currentRole = session.user.role?.toLowerCase()
-    const created_by = session.user.id
+    if (currentRole !== 'hr')  return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 });
+
+    console.log(currentRole)
 
     const result = await EvalRoundController.createRound(
-      name,
-      status,
-      description,
+      round_name,
       start_date,
       end_date,
-      created_by,
-      currentRole
+      status,
+      description,
     )
 
     return NextResponse.json(result, { status: result.status })

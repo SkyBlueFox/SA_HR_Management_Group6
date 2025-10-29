@@ -1,21 +1,15 @@
-import { NextResponse } from 'next/server';
 import { EvalRoundModel } from '../models/round.model';
 
 
 export const EvalRoundController = {
     async createRound(
         name: string,
-        status: 'draft' | 'active' | 'closed',
-        description: string | null,
         start_date: string | null,
         end_date: string | null,
-        created_by: number,
-        currentRole?: string
+        status: 'draft' | 'active' | 'closed',
+        description: string | null,
         ) {
-        if (currentRole?.toLowerCase() !== 'hr') {
-            return { ok: false, status: 403, message: 'Forbidden: HR only' };
-        }
-
+   
         if (!name?.trim()) {
             return { ok: false, status: 400, message: 'Missing round name' };
         }
@@ -33,12 +27,11 @@ export const EvalRoundController = {
         }
 
         const id = await EvalRoundModel.createRound({
-            name: name.trim(),
+            round_name: name.trim(),
             status,
             description,
             start_date,
             end_date,
-            created_by,
             })
 
 
@@ -52,15 +45,18 @@ export const EvalRoundController = {
 
 
 
-    async listRounds() {
-        try {
-        const rows = await EvalRoundModel.listRounds()
-        return { ok: true, status: 200, data: rows }
-        } catch (err) {
-        console.error('List rounds error:', err)
-        return { ok: false, status: 500, message: 'Failed to load evaluation rounds' }
-        }
-    },
+   async listRounds(status?: string) {
+    const rounds = await EvalRoundModel.listAll(status)
+    return rounds.map(r => ({
+      round_id: r.round_id,
+      round_name: r.round_name,
+      start_date: r.start_date,
+      end_date: r.end_date,
+      description: r.description,
+      status: r.status,
+      created_at: r.created_at
+    }))
+  },
 
 
 }

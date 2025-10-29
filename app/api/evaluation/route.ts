@@ -14,8 +14,10 @@ export async function GET(req: Request) {
     if (role !== 'hr' && role !== 'lead')
       return NextResponse.json({ ok: false, message: 'Forbidden', role }, { status: 403 })
 
-    const result = await EvalRoundController.listRounds()
-    return NextResponse.json(result, { status: result.status })
+    const { searchParams } = new URL(req.url)
+    const status = searchParams.get('status')
+    const result = await EvalRoundController.listRounds(status)
+    return NextResponse.json({ ok: true, data: result }, { status: 200 })
   } catch (err) {
     console.error('List rounds error:', err)
     return NextResponse.json({ ok: false, message: 'Server error' }, { status: 500 })

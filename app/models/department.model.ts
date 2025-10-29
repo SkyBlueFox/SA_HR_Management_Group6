@@ -37,6 +37,13 @@ export const DepartmentModel = {
     return rows[0] || null;
   },
 
+  async findDepartmentById(department_id: number) {
+    const [rows] = await conn.query<RowDataPacket[]>(`
+      SELECT * FROM Department WHERE department_id = ? LIMIT 1
+    `, [department_id])
+    return rows[0] || null
+  },
+
   async findLeadNameById(lead_id: number | null): Promise<string | null> {
     if (!lead_id) return null;
     const [rows]: any = await conn.query(

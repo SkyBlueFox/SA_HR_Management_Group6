@@ -7,7 +7,7 @@ export default function Page(){
   const { data: session, status } = useSession()
 
 
-  const [name, setName] = useState('')
+  const [round_name, setName] = useState('')
   const [startDate, setStartDate] = useState('')
   const [endDate, setEndDate] = useState('')
   const [description, setDescription] = useState('')
@@ -44,7 +44,7 @@ export default function Page(){
   async function start(e) {
     e.preventDefault()
 
-    if (!name || !startDate || !endDate) {
+    if (!round_name || !startDate || !endDate) {
       return alert('กรอกข้อมูลให้ครบ')
     }
 
@@ -53,11 +53,11 @@ export default function Page(){
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          name,
-          status: 'active',
-          description,
+          round_name,
           start_date: startDate,
           end_date: endDate,
+          status: 'draft',
+          description,
           //mini_review: mini, //ยังไม่ทำ comment ไว้ก่อ
         }),
       })
@@ -84,7 +84,7 @@ export default function Page(){
       <h2 style={{color:'#0f2f75'}}>Rounds</h2>
       <form className="section" onSubmit={start}>
         <div className="settings-grid">
-          <input className="input"  placeholder="ชื่อรอบ (เช่น Mid-year 2025)" value={name} onChange={e => setName(e.target.value)} />
+          <input className="input"  placeholder="ชื่อรอบ (เช่น Mid-year 2025)" value={round_name} onChange={e => setName(e.target.value)} />
           <input className="input"  type="date" value={startDate} onChange={e => setStartDate(e.target.value)}/>
           <input className="input" type="date" value={endDate} onChange={e => setEndDate(e.target.value)}/>
           <input className="input" placeholder="คำอธิบาย"  value={description} onChange={e => setDescription(e.target.value)}/>
@@ -110,7 +110,7 @@ export default function Page(){
             key={r.user_id ?? i}
             className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 1fr'}}
           >
-            <div>{r.name || '-'}</div>
+            <div>{r.round_name || '-'}</div>
             <div>
                 {r.start_date && r.end_date
                   ? `${r.start_date.split('T')[0]} ถึง ${r.end_date.split('T')[0]}`

@@ -9,6 +9,7 @@ export type UserRow = RowDataPacket & {
   role: string;
   email: string;
   password: string;
+  department_id: number
 };
 
 export type PublicUser = Pick<UserRow, 'user_id' | 'name' | 'role' | 'email'>;
@@ -132,6 +133,21 @@ export const UserModel = {
     );
     return res.affectedRows > 0;
   },
+
+    async findActiveEmployeesByDepartment(department_id: number) {
+        const [rows] = await conn.query<RowDataPacket[]>(`
+          SELECT 
+            u.user_id AS employee_id,
+            u.name,
+            e.department_id
+          FROM Users u
+          JOIN Employee e ON u.user_id = e.user_id
+          WHERE u.role = 'employee'
+            AND e.status = 'active'
+            AND e.department_id = ?;
+        `, [department_id])
+        return rows
+      }
 
 
 
