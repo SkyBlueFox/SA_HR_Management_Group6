@@ -58,7 +58,6 @@ export default function Page(){
           end_date: endDate,
           status: 'draft',
           description,
-          //mini_review: mini, //ยังไม่ทำ comment ไว้ก่อ
         }),
       })
 
@@ -69,7 +68,20 @@ export default function Page(){
       }
 
       alert('สร้างรอบประเมินสำเร็จ')
-      console.log('Result:', data)
+      //console.log('Result:', data)
+      
+      // --- สำหรับ mini review ---
+       if (mini) {
+        await fetch('/api/notification', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            round_id: data.round_id, // ใช้ id จากรอบที่สร้าง
+            event: 'mini_review',       
+          }),
+        });
+        console.log('สร้าง mini review แล้ว');
+      }
     } catch (err) {
       console.error('Create evaluation error:', err)
       alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')

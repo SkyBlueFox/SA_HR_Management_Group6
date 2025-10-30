@@ -8,7 +8,13 @@ export async function POST(req: Request) {
         const session = await getServerSession(authOptions)
         const { name, email, password, roleRequest } = await req.json();
         const currentRole = session?.user?.role?.toLowerCase() || null
-        //console.log(currentRole, role)
+        console.log(currentRole, roleRequest )
+
+      if(roleRequest === 'employee') {
+            const result = await UserController.registerUser(name, email, password, 'employee');
+            return NextResponse.json(result, { status: result.status });
+
+        }
 
          // เช็กสิทธิ์: ห้ามสมัคร HR/Lead ถ้ายังไม่ login
       if (!currentRole && (roleRequest === 'hr' || roleRequest === 'lead')) {
@@ -26,10 +32,12 @@ export async function POST(req: Request) {
             status: 403,
             message: 'Forbidden: insufficient privileges',
             };
-      }
-
+      }else{
         const result = await UserController.registerUser(name, email, password, roleRequest);
         return NextResponse.json(result, { status: result.status });
+
+      }
+
   } catch (err) {
         console.error('Register error:', err);
         return NextResponse.json({ ok: false, status: 500, message: 'Server error' }, { status: 500 });

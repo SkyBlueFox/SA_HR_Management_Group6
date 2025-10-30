@@ -5,7 +5,7 @@ export default function UserEditPanel() {
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [pass, setPass] = useState('');
-  const [role, setRole] = useState('employee');
+  const [roleRequest, setRole] = useState('employee');
   const [deptName, setDeptName] = useState('');
   const [leads, setLeads] = useState([]);
   const [leadId, setLeadId] = useState('');
@@ -65,12 +65,11 @@ export default function UserEditPanel() {
     const res = await fetch(`/api/auth/register/`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ name, email, password: pass, role}),
+      body: JSON.stringify({ name, email, password: pass, roleRequest}),
     });
     const data = await res.json();
     alert(data.ok ? 'เพิ่มบัญชีสำเร็จ' : data.error || 'เกิดข้อผิดพลาด');
   }
-
 
   
 
@@ -84,7 +83,7 @@ export default function UserEditPanel() {
           <input className="input" placeholder="ชื่อ-สกุล" value={name} onChange={e => setName(e.target.value)} />
           <input className="input" placeholder="อีเมล" value={email} onChange={e => setEmail(e.target.value)} />
           <input className="input" type="password" placeholder="รหัสผ่าน" value={pass} onChange={e => setPass(e.target.value)} />
-          <select className="input" value={role} onChange={e => setRole(e.target.value)}>
+          <select className="input" value={roleRequest} onChange={e => setRole(e.target.value)}>
             <option value="employee">Employee</option>
             <option value="hr">HR</option>
             <option value="lead">Lead</option>

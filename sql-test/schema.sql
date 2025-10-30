@@ -63,7 +63,6 @@ CREATE TABLE TerminationRecord (
   employee_id INT NOT NULL,
   reason VARCHAR(255) NOT NULL,
   terminated_date DATE NOT NULL,
-  created_by INT,
   created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (employee_id) REFERENCES Employee(employee_id)
     ON DELETE CASCADE
@@ -110,12 +109,15 @@ CREATE TABLE Evaluation (
   grade           VARCHAR(20) NULL,
   comment         TEXT NULL,
   status          ENUM('draft','submitted','approved') NOT NULL DEFAULT 'draft',
+  result_candidate ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
   created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
   FOREIGN KEY (employee_id) REFERENCES Employee(employee_id),
   FOREIGN KEY (evaluator_id) REFERENCES Users(user_id),
   FOREIGN KEY (round_id) REFERENCES EvalRound(round_id),
-  FOREIGN KEY (schema_id) REFERENCES GradeSchema(schema_id)
+  FOREIGN KEY (schema_id) REFERENCES GradeSchema(schema_id),
+  UNIQUE (employee_id, evaluator_id, round_id)
+
   
 );
 
@@ -130,7 +132,7 @@ CREATE TABLE EvaluationScore (
   FOREIGN KEY (item_id) REFERENCES GradeItem(item_id)
 );
 
-CREATE TABLE NotifyLog (
+CREATE TABLE NotifyLog ( -- ใช้ทำแจ้งเตือนสำหรับผู้ที่เกี่ยวข้อง
   notify_id INT AUTO_INCREMENT PRIMARY KEY,
   round_id INT NULL,
   channel VARCHAR(50),
@@ -141,4 +143,51 @@ CREATE TABLE NotifyLog (
   FOREIGN KEY (round_id) REFERENCES EvalRound(round_id)
     ON DELETE CASCADE
     ON UPDATE CASCADE
+);
+
+
+
+CREATE TABLE Report (
+  report_id INT AUTO_INCREMENT PRIMARY KEY, 
+  evaluation_id INT NOT NULL,
+  attachment_id INT NULL,
+  filters JSON NULL,
+  generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (evaluation_id) REFERENCES Evaluation(evaluation_id),
+  FOREIGN KEY (attachment_id) REFERENCES Attachment(attachment_id),
+  UNIQUE (evaluation_id)
+
+);
+CREATE TABLE ReadReceipt ( 
+  receipt_id INT AUTO_INCREMENT PRIMARY KEY,
+  report_id INT NOT NULL,
+  user_role VARCHAR(50),
+  opened_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (report_id) REFERENCES Report(report_id)
+);
+CREATE TABLE DigitalSignature ( 
+  signature_id INT AUTO_INCREMENT PRIMARY KEY,
+  report_id INT NOT NULL,
+  signer_name VARCHAR(100),
+  signed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (report_id) REFERENCES Report(report_id)
+);
+CREATE TABLE ShareGrant ( 
+  grant_id INT AUTO_INCREMENT PRIMARY KEY,
+  report_id INT NOT NULL,
+  recipient VARCHAR(255),
+  scope VARCHAR(100),
+  expire_at DATE,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (report_id) REFERENCES Report(report_id)
+
+);
+
+CREATE TABLE GradeCutSnapshot (
+  snapshot_id INT AUTO_INCREMENT PRIMARY KEY,
+  params JSON,
+  mode VARCHAR(50),
+  author INT,
+  ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (author) REFERENCES Users(user_id)
 );
