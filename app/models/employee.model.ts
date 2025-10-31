@@ -107,4 +107,20 @@ export const EmployeeModel = {
   }
 },
 
+async getEmployment(conn, id) {
+    const [rows] = await conn.query(`
+      SELECT e.employee_id, e.emp_number, u.name, u.email, 
+             d.department_name, ld.name AS lead_name, e.start_date, e.contract_type
+      FROM Employee e
+      JOIN Users u ON e.user_id = u.user_id
+      LEFT JOIN Department d ON e.department_id = d.department_id
+      LEFT JOIN Users ld ON d.lead_id = ld.user_id
+      WHERE e.employee_id = ?
+    `, [id])
+    return rows[0] || null
+  }
+
+
+
+
 }

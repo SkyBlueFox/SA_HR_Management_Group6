@@ -176,6 +176,17 @@ export const EvaluationController = {
   },
 
 
+  async getMyResults(user_id: number) {
+    const conn = await getConnection()
+    try {
+      const data = await EvaluationModel.getMyResults(conn, user_id)
+      return data
+    } finally {
+      conn.release()
+    }
+  },
+
+
 
 
 }

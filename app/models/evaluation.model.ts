@@ -37,6 +37,7 @@ export const EvaluationModel = {
     const [rows] = await connection.query<RowDataPacket[]>(`
       SELECT 
         emp.emp_number,
+        u.email, 
         e.evaluation_id,
         e.status,
         e.total_score,
@@ -55,6 +56,7 @@ export const EvaluationModel = {
       FROM Evaluation e
       JOIN Employee emp ON e.employee_id = emp.employee_id
       JOIN Users ue ON emp.user_id = ue.user_id
+      JOIN Users u ON emp.user_id = u.user_id 
       JOIN Users ul ON e.evaluator_id = ul.user_id
       JOIN Department d ON emp.department_id = d.department_id
       JOIN EvalRound r ON e.round_id = r.round_id
@@ -208,4 +210,50 @@ export const EvaluationModel = {
 
     return { ok: true, message: 'Finalized grades successfully' }
   },
+
+
+
+   async getMyResults(conn: PoolConnection, user_id: number) {
+    const [rows] = await conn.query<RowDataPacket[]>(`
+      SELECT 
+        e.evaluation_id,
+        e.status,
+        e.total_score,
+        e.grade,
+        r.round_name,
+        r.start_date,
+        r.end_date,
+        rep.report_id,
+        a.meta->>'$.file' AS file_path
+      FROM Evaluation e
+      JOIN Employee emp ON e.employee_id = emp.employee_id
+      JOIN Users u ON emp.user_id = u.user_id
+      JOIN EvalRound r ON e.round_id = r.round_id
+      LEFT JOIN Report rep ON e.evaluation_id = rep.evaluation_id
+      LEFT JOIN Attachment a ON rep.attachment_id = a.attachment_id
+      WHERE u.user_id = ?
+      ORDER BY r.end_date DESC
+    `, [user_id])
+
+    return rows
+  },
+
+
+
+
+    async getEvalHistory(conn, id) {
+    const [rows] = await conn.query(`
+      SELECT r.round_name AS round,
+             ROUND(AVG(es.score_value), 2) AS overall,
+             MIN(es.comment) AS strengths,
+             MAX(es.comment) AS dev
+      FROM Evaluation e
+      JOIN EvalRound r ON e.round_id = r.round_id
+      LEFT JOIN EvaluationScore es ON e.evaluation_id = es.evaluation_id
+      WHERE e.employee_id = ?
+      GROUP BY r.round_id
+      ORDER BY r.start_date DESC
+    `, [id])
+    return rows
+  }
 }
