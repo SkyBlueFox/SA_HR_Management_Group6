@@ -4,8 +4,16 @@ import { NextResponse } from 'next/server';
 import { UserController } from '../../../controllers/user.controller';
 
 export async function POST(req: Request) {
+      let session = null
+
+      try {
+            session = await getServerSession(authOptions)
+      } catch {
+            session = null
+      }
+
     try {
-        const session = await getServerSession(authOptions)
+        //const session = await getServerSession(authOptions)
         const { name, email, password, roleRequest } = await req.json();
         const currentRole = session?.user?.role?.toLowerCase() || null
         console.log(currentRole, roleRequest )

@@ -39,27 +39,20 @@ export default function Page(){
   const [evaluations, setEvaluations] = useState([])
   const [cards, setCards] = useState([])
 
-  useEffect(() => {
+    useEffect(() => {
     async function loadData() {
       try {
         const resDash = await fetch('/api/dashboard')
         const dash = await resDash.json()
 
-        if (dash.ok) {
-          const d = dash.data
-          setCards([
-            { k: 'รอบที่เปิด', v: d.rounds },
-            { k: 'คงค้างรีวิว', v: d.pending },
-            { k: 'พนักงานทั้งหมด', v: d.employees },
-            { k: 'รายงานใหม่', v: d.reports },
-          ])
+        if (dash.ok && Array.isArray(dash.data)) {
+          setCards(dash.data)
         }
+
 
         const resEval = await fetch('/api/evaluation')
         const evalData = await resEval.json()
-
         if (evalData.ok) setEvaluations(evalData.data)
-
       } catch (err) {
         console.error('Load dashboard or evaluations error:', err)
       }
@@ -67,6 +60,7 @@ export default function Page(){
 
     loadData()
   }, [])
+
 
   return (
     <div>

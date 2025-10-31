@@ -1,42 +1,51 @@
 import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 
 export interface DashboardSummary {
-  rounds: number
-  pending: number
-  employees: number
-  reports: number
+  teams: number
+  pendingReviews: number
+  dueThisWeek: number
+  completedThisMonth: number
 }
 
 export const DashboardModel = {
-  async getSummary(connection: PoolConnection): Promise<DashboardSummary> {
-    const [r1] = await connection.query<RowDataPacket[]>(`
-      SELECT COUNT(*) AS total 
-      FROM EvalRound 
-      WHERE status = 'active'
+  async getSummary(conn: PoolConnection): Promise<DashboardSummary> {
+    // 1) ทีมทั้งหมด (เฉพาะแผนกที่มีพนักงาน)
+    const [r1] = await conn.query<RowDataPacket[]>(`
+      SELECT COUNT(DISTINCT d.department_id) AS total
+      FROM Department d
+      JOIN Employee e ON e.department_id = d.department_id
+      WHERE e.status = 'active'
     `)
 
-    const [r2] = await connection.query<RowDataPacket[]>(`
-      SELECT COUNT(*) AS total 
-      FROM Evaluation 
+
+    // 2) คงค้างรีวิว (evaluation ที่ยัง draft)
+    const [r2] = await conn.query<RowDataPacket[]>(`
+      SELECT COUNT(*) AS total
+      FROM Evaluation
       WHERE status = 'draft'
     `)
 
-    const [r3] = await connection.query<RowDataPacket[]>(`
-      SELECT COUNT(*) AS total 
-      FROM Employee
+    // 3) ครบกำหนดสัปดาห์นี้ (รอบที่จบภายใน 7 วัน)
+    const [r3] = await conn.query<RowDataPacket[]>(`
+      SELECT COUNT(*) AS total
+      FROM EvalRound
+      WHERE end_date BETWEEN CURDATE() AND DATE_ADD(CURDATE(), INTERVAL 7 DAY)
     `)
 
-    const [r4] = await connection.query<RowDataPacket[]>(`
-      SELECT COUNT(*) AS total 
-      FROM Evaluation 
+    // 4) รีวิวเสร็จเดือนนี้ (submitted ภายในเดือนปัจจุบัน)
+    const [r4] = await conn.query<RowDataPacket[]>(`
+      SELECT COUNT(*) AS total
+      FROM Evaluation
       WHERE status = 'submitted'
+        AND MONTH(updated_at) = MONTH(CURDATE())
+        AND YEAR(updated_at) = YEAR(CURDATE())
     `)
 
     return {
-      rounds: r1[0]?.total || 0,
-      pending: r2[0]?.total || 0,
-      employees: r3[0]?.total || 0,
-      reports: r4[0]?.total || 0,
+      teams: r1[0]?.total || 0,
+      pendingReviews: r2[0]?.total || 0,
+      dueThisWeek: r3[0]?.total || 0,
+      completedThisMonth: r4[0]?.total || 0,
     }
   },
 }

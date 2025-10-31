@@ -86,8 +86,12 @@ export default function EmployeesPage() {
 
         const { data } = await res.json();
         const activeOnly = Array.isArray(data)
-          ? data.filter(emp => emp.status?.toLowerCase() === 'active')
-          : [];
+        ? data.filter(emp => {
+            const s = emp.status?.toLowerCase()
+            return s === 'active' || s === 'pending'
+          })
+        : []
+
 
         setData(activeOnly);
       } catch (err) {

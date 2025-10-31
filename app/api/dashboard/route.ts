@@ -11,9 +11,9 @@ export async function GET() {
 
     const role = session.user.role?.toLowerCase()
     if (session.user.role !== "hr" && session.user.role !== "lead") return NextResponse.json({ error: "forbidden", role }, { status: 403 })
-        
-    const data = await DashboardController.getSummary()
-    return NextResponse.json({ ok: true, data }, { status: 200 })
+    
+    const result = await DashboardController.getSummary()
+      return NextResponse.json(result)
   } catch (err: any) {
     console.error('Dashboard summary error:', err)
     return NextResponse.json(
