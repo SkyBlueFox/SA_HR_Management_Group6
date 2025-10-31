@@ -2,6 +2,8 @@ import NextAuth from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
 import { verifyUser } from "../../../controllers/Auth.Controller"
 
+
+
 export const authOptions = {
   providers: [
     CredentialsProvider({
@@ -16,7 +18,7 @@ export const authOptions = {
         const user = await verifyUser(credentials.email, credentials.password)
         if (!user) return null
         return {
-          id: String(user.user_id),
+          id: String(user.id),
           name: user.name,
           email: user.email,
           role: user.role,
@@ -50,3 +52,5 @@ export const authOptions = {
 
 const handler = NextAuth(authOptions)
 export { handler as GET, handler as POST }
+
+

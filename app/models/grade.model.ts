@@ -1,5 +1,4 @@
-import type { RowDataPacket, ResultSetHeader } from 'mysql2/promise'
-import { conn } from '../lib/db'
+import type { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise'
 
 // ---- Type definitions ---- //
 export type GradeSchemaRow = RowDataPacket & {
@@ -24,8 +23,13 @@ export type GradeItemRow = RowDataPacket & {
 // ---- Model ---- //
 export const GradeModel = {
   /** สร้าง Schema ใหม่ (ใช้ในระบบ initial เท่านั้น) */
-  async createSchema(schema_name: string, description?: string, version?: string) {
-    const [res] = await conn.query<ResultSetHeader>(
+  async createSchema(
+    connection: PoolConnection,
+    schema_name: string,
+    description?: string,
+    version?: string
+  ) {
+    const [res] = await connection.query<ResultSetHeader>(
       `INSERT INTO GradeSchema (schema_name, description, version)
        VALUES (?, ?, ?)`,
       [schema_name, description ?? null, version ?? null]
@@ -35,6 +39,7 @@ export const GradeModel = {
 
   /** เพิ่ม GradeItem ใหม่ (ใช้ตอน initial ครั้งแรกเท่านั้น) */
   async addItems(
+    connection: PoolConnection,
     schemaId: number,
     items: {
       item_name: string
@@ -53,7 +58,7 @@ export const GradeModel = {
       i.max_score ?? 5.0,
     ])
 
-    await conn.query(
+    await connection.query(
       `INSERT INTO GradeItem (schema_id, item_name, description, weight, max_score)
        VALUES ?`,
       [values]
@@ -62,15 +67,16 @@ export const GradeModel = {
 
   /** ดึง Schema และรายการหัวข้อทั้งหมด */
   async getSchemaWithItems(
+    connection: PoolConnection,
     schemaId: number
   ): Promise<(GradeSchemaRow & { items: GradeItemRow[] }) | null> {
-    const [schemaRows] = await conn.query<GradeSchemaRow[]>(
+    const [schemaRows] = await connection.query<GradeSchemaRow[]>(
       `SELECT * FROM GradeSchema WHERE schema_id = ?`,
       [schemaId]
     )
     if (schemaRows.length === 0) return null
 
-    const [itemRows] = await conn.query<GradeItemRow[]>(
+    const [itemRows] = await connection.query<GradeItemRow[]>(
       `SELECT * FROM GradeItem WHERE schema_id = ? ORDER BY item_id`,
       [schemaId]
     )
@@ -79,16 +85,21 @@ export const GradeModel = {
   },
 
   /** ดึง Schema ล่าสุด (ตัวล่าสุดที่ active) */
-  async getLatestSchema(): Promise<GradeSchemaRow | null> {
-    const [rows] = await conn.query<GradeSchemaRow[]>(
+  async getLatestSchema(connection: PoolConnection): Promise<GradeSchemaRow | null> {
+    const [rows] = await connection.query<GradeSchemaRow[]>(
       `SELECT * FROM GradeSchema ORDER BY schema_id DESC LIMIT 1`
     )
     return rows[0] || null
   },
 
   /** อัปเดตน้ำหนักของหัวข้อเดี่ยว */
-  async updateItemWeight(schema_id: number, item_name: string, newWeight: number): Promise<void> {
-    await conn.query(
+  async updateItemWeight(
+    connection: PoolConnection,
+    schema_id: number,
+    item_name: string,
+    newWeight: number
+  ): Promise<void> {
+    await connection.query(
       `UPDATE GradeItem SET weight = ? WHERE schema_id = ? AND item_name = ?`,
       [newWeight, schema_id, item_name]
     )
@@ -96,11 +107,12 @@ export const GradeModel = {
 
   /** อัปเดตน้ำหนักของหลายหัวข้อพร้อมกัน */
   async updateItemsBulk(
+    connection: PoolConnection,
     schema_id: number,
     items: { item_name: string; weight: number }[]
   ): Promise<void> {
     for (const it of items) {
-      await conn.query(
+      await connection.query(
         `UPDATE GradeItem SET weight = ? WHERE schema_id = ? AND item_name = ?`,
         [it.weight, schema_id, it.item_name]
       )
@@ -108,15 +120,15 @@ export const GradeModel = {
   },
 
   /** อัปเดตคะแนนเต็มสูงสุดของ Schema */
-  async updateMaxScore(schema_id: number, max_score: number) {
-    await conn.query(`UPDATE GradeItem SET max_score = ? WHERE schema_id = ?`, [
-      max_score,
-      schema_id,
-    ])
+  async updateMaxScore(connection: PoolConnection, schema_id: number, max_score: number) {
+    await connection.query(
+      `UPDATE GradeItem SET max_score = ? WHERE schema_id = ?`,
+      [max_score, schema_id]
+    )
   },
 
   /** ใช้ตอนสร้าง Evaluation เพื่อใส่คะแนนเริ่มต้น */
-  async insertScores(evaluation_id: number, items: any[]) {
+  async insertScores(connection: PoolConnection, evaluation_id: number, items: any[]) {
     if (!items?.length) return
     const values = items.map(it => [
       evaluation_id,
@@ -125,7 +137,7 @@ export const GradeModel = {
       it.weight,
       null, // ไม่มี comment
     ])
-    await conn.query(
+    await connection.query(
       `INSERT INTO EvaluationScore (evaluation_id, item_id, score_value, weight, comment)
        VALUES ?`,
       [values]
@@ -133,7 +145,7 @@ export const GradeModel = {
   },
 
   /** ดึง Schema ทั้งหมด */
-  async listAll(status?: string): Promise<RowDataPacket[]> {
+  async listAll(connection: PoolConnection, status?: string): Promise<RowDataPacket[]> {
     let query = `SELECT * FROM GradeSchema`
     const params: any[] = []
 
@@ -143,7 +155,7 @@ export const GradeModel = {
     }
 
     query += ` ORDER BY created_at DESC`
-    const [rows] = await conn.query<RowDataPacket[]>(query, params)
+    const [rows] = await connection.query<RowDataPacket[]>(query, params)
     return rows
   },
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '../../../auth/[...nextauth]/route'
-import { AttendanceModel } from '../../../../models/attendance.model'
+import { EvaluationController } from '../../../../controllers/evalution.controller'
 
 export async function GET(req: Request) {
   try {
@@ -14,7 +14,7 @@ export async function GET(req: Request) {
     if (!empId)
       return NextResponse.json({ ok: false, message: 'employee_id is required' }, { status: 400 })
 
-    const data = await AttendanceModel.getAttendanceSummaryAuto(empId)
+    const data = await EvaluationController.getAttendanceSummaryAuto(empId)
     console.log('attendance result:', data)
     return NextResponse.json({ ok: true, data })
 

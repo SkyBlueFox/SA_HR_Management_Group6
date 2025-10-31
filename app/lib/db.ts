@@ -1,6 +1,6 @@
-import mysql from 'mysql2/promise';
+import mysql from 'mysql2/promise'
 
-export const conn = mysql.createPool({
+const pool = mysql.createPool({
   host: process.env.DB_HOST!,
   port: Number(process.env.DB_PORT || 3306),
   user: process.env.DB_USER!,
@@ -10,4 +10,10 @@ export const conn = mysql.createPool({
   connectionLimit: 10,
   queueLimit: 0,
   timezone: 'Z',
-});
+})
+
+export async function getConnection() {
+  return pool.getConnection()
+}
+
+export { pool } 

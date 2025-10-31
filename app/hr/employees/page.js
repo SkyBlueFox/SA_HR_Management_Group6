@@ -42,30 +42,63 @@ export default function EmployeesPage() {
   const router = useRouter()
   const { data: session, status } = useSession()
 
-  useEffect(() => {
+  // useEffect(() => {
+  //   const loadEmployeeData = async () => {
+  //     try {
+  //       const role = session.user.role
+  //       if (!role || role.toLowerCase() !== 'hr') {
+  //         setUnauth(true);
+  //         return;
+  //       }
+  //       const res = await fetch(`/api/users?role=employee`)
+  //       if (!res.ok) {
+  //         setUnauth(true);
+  //         return;
+  //       }
+  //       const { data } = await res.json()
+  //       setData(Array.isArray(data) ? data : [])
+   
+  //     } catch (err) {
+  //       console.error('Employees fetch error:', err);
+  //       setData([]);
+  //     } finally {
+  //       setLoading(false);
+  //     }
+  //   }
+  //   loadEmployeeData()
+  // }, [session, status]);
+
+
+   useEffect(() => {
     const loadEmployeeData = async () => {
       try {
-        const role = session.user.role
+        const role = session?.user?.role;
         if (!role || role.toLowerCase() !== 'hr') {
           setUnauth(true);
           return;
         }
-        const res = await fetch(`/api/users?role=employee`)
+
+        const res = await fetch(`/api/users?role=employee`);
         if (!res.ok) {
           setUnauth(true);
           return;
         }
-        const { data } = await res.json()
-        setData(Array.isArray(data) ? data : [])
-   
+
+        const { data } = await res.json();
+        const activeOnly = Array.isArray(data)
+          ? data.filter(emp => emp.status?.toLowerCase() === 'active')
+          : [];
+
+        setData(activeOnly);
       } catch (err) {
         console.error('Employees fetch error:', err);
         setData([]);
       } finally {
         setLoading(false);
       }
-    }
-    loadEmployeeData()
+    };
+
+    if (status === 'authenticated') loadEmployeeData();
   }, [session, status]);
 
   async function handleReadyCheck(e) {

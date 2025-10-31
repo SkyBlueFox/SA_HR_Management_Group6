@@ -1,9 +1,8 @@
-import { conn } from '../lib/db'
-import type { RowDataPacket } from 'mysql2/promise'
+import type { PoolConnection, RowDataPacket } from 'mysql2/promise'
 
 export const AttendanceModel = {
-  async summary(start, end) {
-    const [rows] = await conn.query<RowDataPacket[]>(`
+  async summary(connection: PoolConnection, start: string, end: string) {
+    const [rows] = await connection.query<RowDataPacket[]>(`
       SELECT 
         e.employee_id,
         u.name,
@@ -22,8 +21,8 @@ export const AttendanceModel = {
     return rows
   },
 
-  async getAttendanceSummaryAuto(empId) {
-    const [evalRows] = await conn.query<RowDataPacket[]>(`
+  async getAttendanceSummaryAuto(connection: PoolConnection, empId: number) {
+    const [evalRows] = await connection.query<RowDataPacket[]>(`
       SELECT start_date, end_date
       FROM EvalRound r
       JOIN Evaluation e ON e.round_id = r.round_id
@@ -32,12 +31,14 @@ export const AttendanceModel = {
       LIMIT 1
     `, [empId])
 
-    let start, end
+    let start: string | undefined
+    let end: string | undefined
+
     if (evalRows.length > 0) {
       start = evalRows[0].start_date
       end = evalRows[0].end_date
     } else {
-      const [empRows] = await conn.query<RowDataPacket[]>(`
+      const [empRows] = await connection.query<RowDataPacket[]>(`
         SELECT start_date FROM Employee WHERE employee_id = ?
       `, [empId])
       start = empRows[0]?.start_date
@@ -49,8 +50,7 @@ export const AttendanceModel = {
 
     console.log('>>> empId:', empId, 'start:', start, 'end:', end)
 
-    // query หลัก
-    let [rows] = await conn.query<RowDataPacket[]>(`
+    let [rows] = await connection.query<RowDataPacket[]>(`
       SELECT 
         e.employee_id,
         u.name,
@@ -68,12 +68,13 @@ export const AttendanceModel = {
       GROUP BY e.employee_id, u.name
     `, [start, end, empId])
 
-    // ถ้าไม่เจอข้อมูล ให้ fallback กลับเดือนปัจจุบัน
+    // fallback ถ้าไม่พบข้อมูล
     if (rows.length === 0) {
       const fallbackStart = '2025-10-01'
       const fallbackEnd = new Date().toISOString().slice(0, 10)
       console.log('Fallback to:', fallbackStart, fallbackEnd)
-      ;[rows] = await conn.query<RowDataPacket[]>(`
+
+      ;[rows] = await connection.query<RowDataPacket[]>(`
         SELECT 
           e.employee_id,
           u.name,
@@ -93,5 +94,7 @@ export const AttendanceModel = {
     }
 
     return rows
-  }
+  },
+
+  
 }
