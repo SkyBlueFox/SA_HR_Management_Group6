@@ -95,17 +95,26 @@ export default function ReviewPage() {
   const [form, setForm] = useState({ behavior: 0, performance: 0, attendance: 0 })
   const [loading, setLoading] = useState(false)
 
-  useEffect(() => {
-
+ useEffect(() => {
     async function load() {
       const res = await fetch(`/api/evaluation/${evaluation_id}`)
       const data = await res.json()
-      if (data.ok) setInfo(data.data.evaluation)
-    console.log('evaluation info:', data.data.evaluation)
-        
+
+      if (data.ok && data.data?.data?.evaluation) {
+        const e = data.data.data.evaluation
+        const s = data.data.data.scores || []
+
+        setInfo(e)
+        setForm({
+          behavior: Number(s.find(x => x.item_name === 'Behavior')?.score_value) || 0,
+          performance: Number(s.find(x => x.item_name === 'Performance')?.score_value) || 0,
+          attendance: Number(s.find(x => x.item_name === 'Attendance')?.score_value) || 0
+        })
       }
+    }
     load()
   }, [evaluation_id])
+
 
   function setField(field, value) {
     setForm(prev => ({ ...prev, [field]: value }))
@@ -119,7 +128,7 @@ export default function ReviewPage() {
       const data = await res.json()
       if (!data.ok || !data.data?.[0]) throw new Error('ไม่พบข้อมูลการเข้างาน')
       const rate = Number(data.data[0].attendance_rate) || 0
-      const score = Math.round((rate / 100) * 5 * 100) / 100 // แปลง % เป็นคะแนนเต็ม 5
+      const score = Math.round((rate / 100) * 5 * 100) / 100
       setForm(prev => ({ ...prev, attendance: score }))
     } catch (err) {
       alert('ดึงข้อมูลล้มเหลว: ' + err.message)
@@ -131,10 +140,10 @@ export default function ReviewPage() {
   async function submit(e) {
     e.preventDefault()
     const scores = [
-        { item_id: 1, score_value: form.behavior },
-        { item_id: 2, score_value: form.performance },
-        { item_id: 3, score_value: form.attendance }
-      ]
+      { item_id: 1, score_value: form.behavior },
+      { item_id: 2, score_value: form.performance },
+      { item_id: 3, score_value: form.attendance }
+    ]
 
     const res = await fetch('/api/evaluation/scores', {
       method: 'POST',
@@ -146,13 +155,11 @@ export default function ReviewPage() {
     if (data.ok) router.push('/manager/reviews')
   }
 
-  if (!info) return <p>กำลังโหลด...</p>
-
   return (
     <form className="settings" onSubmit={submit} style={{ maxWidth: 720 }}>
       <div className="section">
-        <h3>ประเมิน: {info.employee_name}</h3>
-        <p className="muted">รอบ: {info.round_name}</p>
+        <h3>ประเมิน: {info?.employee_name || '-'}</h3>
+        <p className="muted">รอบ: {info?.round_name || '-'}</p>
       </div>
 
       <Score
@@ -188,11 +195,7 @@ export default function ReviewPage() {
       </div>
 
       <div className="row" style={{ justifyContent: 'flex-end' }}>
-        <button
-          type="button"
-          className="btn-ghost"
-          onClick={() => router.push('/manager/reviews')}
-        >
+        <button type="button" className="btn-ghost" onClick={() => router.push('/manager/reviews')}>
           ยกเลิก
         </button>
         <button type="submit" className="btn">
@@ -202,5 +205,4 @@ export default function ReviewPage() {
     </form>
   )
 }
-
 

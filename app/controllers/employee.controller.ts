@@ -2,6 +2,7 @@ import path from 'path'
 import fs from 'fs/promises'
 import { getConnection } from '../lib/db'
 import { EmployeeModel } from '../models/employee.model'
+import { EvaluationModel } from '../models/evaluation.model'
 
 export const EmployeeController = {
   async updateProfile(user_id: number, fields: any, currentRole?: string) {
@@ -83,6 +84,22 @@ export const EmployeeController = {
     } catch (e: any) {
       await conn.rollback()
       return Response.json({ ok: false, message: e.message }, { status: 500 })
+    } finally {
+      conn.release()
+    }
+  },
+
+  async getSummary(employee_id: number) {
+    const conn = await getConnection()
+    try {
+      await conn.beginTransaction()
+      const employment = await EmployeeModel.getEmployment(conn, employee_id)
+      const evals = await EvaluationModel.getEvalHistory(conn, employee_id)
+      await conn.commit()
+      return { ok: true, status: 200, data: { employment, evals, career: [] } }
+    } catch (err: any) {
+      await conn.rollback()
+      return { ok: false, status: 500, message: err.message }
     } finally {
       conn.release()
     }
