@@ -89,47 +89,66 @@ CREATE TABLE GradeSchema (
 );
 
 CREATE TABLE GradeItem (
-  item_id        INT AUTO_INCREMENT PRIMARY KEY,
-  schema_id      INT NOT NULL,
-  item_name      VARCHAR(100) NOT NULL,
-  description    VARCHAR(255) NULL,
-  weight         DECIMAL(5,2) NOT NULL,
-  max_score      DECIMAL(5,2) DEFAULT 5.00,
-  created_at     TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  item_id     INT AUTO_INCREMENT PRIMARY KEY,
+  schema_id   INT NOT NULL,
+  item_name   VARCHAR(100) NOT NULL,
+  description VARCHAR(255),
+  weight      DECIMAL(5,2) NOT NULL,
+  max_score   DECIMAL(5,2) DEFAULT 5.00,
+  created_at  TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (schema_id) REFERENCES GradeSchema(schema_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  UNIQUE (schema_id, item_name)
 );
 
 CREATE TABLE Evaluation (
-  evaluation_id   INT AUTO_INCREMENT PRIMARY KEY,
-  employee_id     INT NOT NULL,
-  evaluator_id    INT NOT NULL,
-  round_id        INT NOT NULL,
-  schema_id INT NOT NULL ,
-  total_score     DECIMAL(5,2) NULL,
-  grade           VARCHAR(20) NULL,
-  comment         TEXT NULL,
-  status          ENUM('draft','submitted','approved') NOT NULL DEFAULT 'draft',
-  result_candidate ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
-  created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-  updated_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  FOREIGN KEY (employee_id) REFERENCES Employee(employee_id),
-  FOREIGN KEY (evaluator_id) REFERENCES Users(user_id),
-  FOREIGN KEY (round_id) REFERENCES EvalRound(round_id),
-  FOREIGN KEY (schema_id) REFERENCES GradeSchema(schema_id),
+  evaluation_id        INT AUTO_INCREMENT PRIMARY KEY,
+  employee_id          INT NOT NULL,
+  evaluator_id         INT NULL,
+  round_id             INT NOT NULL,
+  schema_id            INT NOT NULL,
+  subtotal_performance DECIMAL(5,2) DEFAULT 0.00,
+  subtotal_behavior    DECIMAL(5,2) DEFAULT 0.00,
+  subtotal_attendance  DECIMAL(5,2) DEFAULT 0.00,
+  total_score          DECIMAL(5,2) NULL,
+  grade                VARCHAR(20) NULL,
+  comment              TEXT NULL,
+  status               ENUM('draft','submitted','approved') NOT NULL DEFAULT 'draft',
+  result_candidate     ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
+  validation_status    ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
+  created_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+  validated_at         TIMESTAMP NULL DEFAULT NULL,
+  FOREIGN KEY (employee_id) REFERENCES Employee(employee_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  FOREIGN KEY (evaluator_id) REFERENCES Users(user_id)
+  ON DELETE SET NULL
+  ON UPDATE CASCADE,
+  FOREIGN KEY (round_id) REFERENCES EvalRound(round_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  FOREIGN KEY (schema_id) REFERENCES GradeSchema(schema_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
   UNIQUE (employee_id, evaluator_id, round_id)
-
-  
 );
 
 CREATE TABLE EvaluationScore (
-  score_id        INT AUTO_INCREMENT PRIMARY KEY,
-  evaluation_id   INT NOT NULL,
-  item_id         INT NOT NULL,
-  score_value     DECIMAL(5,2) NULL,
-  weight          DECIMAL(5,2) NULL,
-  comment         VARCHAR(255) NULL,
-  FOREIGN KEY (evaluation_id) REFERENCES Evaluation(evaluation_id),
+  score_id      INT AUTO_INCREMENT PRIMARY KEY,
+  evaluation_id INT NOT NULL,
+  item_id       INT NOT NULL,
+  score_value   DECIMAL(5,2),
+  weight        DECIMAL(5,2),
+  comment       VARCHAR(255),
+  FOREIGN KEY (evaluation_id) REFERENCES Evaluation(evaluation_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
   FOREIGN KEY (item_id) REFERENCES GradeItem(item_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE,
+  UNIQUE (evaluation_id, item_id)
 );
 
 CREATE TABLE NotifyLog ( -- ใช้ทำแจ้งเตือนสำหรับผู้ที่เกี่ยวข้อง
@@ -190,4 +209,20 @@ CREATE TABLE GradeCutSnapshot (
   author INT,
   ts TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   FOREIGN KEY (author) REFERENCES Users(user_id)
+);
+
+
+
+CREATE TABLE TimeSystem (
+  time_id INT AUTO_INCREMENT PRIMARY KEY,
+  employee_id INT NOT NULL,
+  date DATE NOT NULL,
+  status ENUM('present','late','absent','leave') NOT NULL,
+  check_in TIME NULL,
+  check_out TIME NULL,
+  note VARCHAR(255) NULL,
+  created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  FOREIGN KEY (employee_id) REFERENCES Employee(employee_id)
+    ON DELETE CASCADE
+    ON UPDATE CASCADE
 );

@@ -63,34 +63,79 @@
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
 
+function Score({ title, value, onChange, hints }) {
+  return (
+    <div className="section">
+      <h3>{title}</h3>
+      <div className="rate">
+        {Array.from({ length: 5 }, (_, i) => i + 1).map(v => (
+          <span key={v}>
+            <input
+              id={`${title}-${v}`}
+              type="radio"
+              name={title}
+              checked={value === v}
+              onChange={() => onChange(v)}
+            />
+            <label htmlFor={`${title}-${v}`}>{v}</label>
+          </span>
+        ))}
+      </div>
+      <p className="help" style={{ marginTop: 6 }}>
+        หมวด: {hints.join(' • ')}
+      </p>
+    </div>
+  )
+}
+
 export default function ReviewPage() {
   const { evaluation_id } = useParams()
   const router = useRouter()
   const [info, setInfo] = useState(null)
-  const [scores, setScores] = useState([])
+  const [form, setForm] = useState({ behavior: 0, performance: 0, attendance: 0 })
+  const [loading, setLoading] = useState(false)
 
   useEffect(() => {
+
     async function load() {
       const res = await fetch(`/api/evaluation/${evaluation_id}`)
       const data = await res.json()
-      if (data.ok) {
-        setInfo(data.data.evaluation)
-        setScores(data.data.scores)
+      if (data.ok) setInfo(data.data.evaluation)
+    console.log('evaluation info:', data.data.evaluation)
+        
       }
-    }
     load()
   }, [evaluation_id])
 
-  function updateScore(item_id, field, value) {
-    setScores(prev =>
-      prev.map(s =>
-        s.item_id === item_id ? { ...s, [field]: value } : s
-      )
-    )
+  function setField(field, value) {
+    setForm(prev => ({ ...prev, [field]: value }))
+  }
+
+  async function calcAttendance() {
+    if (!info?.employee_id) return alert('ไม่พบรหัสพนักงาน')
+    setLoading(true)
+    try {
+      const res = await fetch(`/api/evaluation/scores/attendance?employee_id=${info.employee_id}`)
+      const data = await res.json()
+      if (!data.ok || !data.data?.[0]) throw new Error('ไม่พบข้อมูลการเข้างาน')
+      const rate = Number(data.data[0].attendance_rate) || 0
+      const score = Math.round((rate / 100) * 5 * 100) / 100 // แปลง % เป็นคะแนนเต็ม 5
+      setForm(prev => ({ ...prev, attendance: score }))
+    } catch (err) {
+      alert('ดึงข้อมูลล้มเหลว: ' + err.message)
+    } finally {
+      setLoading(false)
+    }
   }
 
   async function submit(e) {
     e.preventDefault()
+    const scores = [
+        { item_id: 1, score_value: form.behavior },
+        { item_id: 2, score_value: form.performance },
+        { item_id: 3, score_value: form.attendance }
+      ]
+
     const res = await fetch('/api/evaluation/scores', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -107,46 +152,40 @@ export default function ReviewPage() {
     <form className="settings" onSubmit={submit} style={{ maxWidth: 720 }}>
       <div className="section">
         <h3>ประเมิน: {info.employee_name}</h3>
-        <p className="muted">
-          รอบ: {info.round_name}
-        </p>
-        <p className="muted">
-          {`ให้คะแนนชัดเจน กดปุ่มสีน้ำเงินคือคะแนนที่เลือก`}
-        </p>
-
+        <p className="muted">รอบ: {info.round_name}</p>
       </div>
 
-      {scores.map(s => (
-        <div key={s.item_id} className="section">
-          <h3>{s.item_name}</h3>
-          <div className="rate">
-             {Array.from({ length: s.max_score }, (_, i) => i + 1).map(v => (
-              <span key={v}>
-                <input
-                  id={`score-${s.item_id}-${v}`}
-                  type="radio"
-                  name={`item-${s.item_id}`}
-                  checked={Number(s.score_value) === v}
-                  onChange={() => updateScore(s.item_id, 'score_value', parseFloat(v))}
-                />
-                <label htmlFor={`score-${s.item_id}-${v}`}>{v}</label>
-              </span>
-            ))}
-          </div>
-          <p className="help" style={{ marginTop: 6 }}>
-            น้ำหนัก: {s.weight}% • คะแนนเต็ม: {s.max_score}
-          </p>
-          <textarea
-            className="input"
-            rows={2}
-            placeholder="ความคิดเห็นเพิ่มเติม"
-            value={s.comment || ''}
-            onChange={e =>
-              updateScore(s.item_id, 'comment', e.target.value)
-            }
-          />
+      <Score
+        title="Behavior"
+        value={form.behavior}
+        onChange={v => setField('behavior', v)}
+        hints={['สื่อสาร', 'ร่วมมือ', 'วินัย']}
+      />
+
+      <Score
+        title="Performance"
+        value={form.performance}
+        onChange={v => setField('performance', v)}
+        hints={['คุณภาพ', 'ปริมาณ', 'ตรงเวลา']}
+      />
+
+      <div className="section">
+        <h3>Attendance</h3>
+        <p>คะแนนจากเปอร์เซ็นต์การมาทำงาน</p>
+        <div className="row" style={{ alignItems: 'center', gap: 8 }}>
+          <button
+            type="button"
+            className="btn"
+            disabled={loading}
+            onClick={calcAttendance}
+          >
+            {loading ? 'กำลังคำนวณ...' : 'คำนวณอัตโนมัติ'}
+          </button>
+          <span style={{ fontWeight: 600 }}>
+            คะแนน: {form.attendance || 0} / 5
+          </span>
         </div>
-      ))}
+      </div>
 
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button
@@ -163,4 +202,5 @@ export default function ReviewPage() {
     </form>
   )
 }
+
 

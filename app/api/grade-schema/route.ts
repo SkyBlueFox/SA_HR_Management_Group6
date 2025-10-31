@@ -1,52 +1,51 @@
-import { NextResponse } from 'next/server';
-import { GradeController } from '../../controllers/grade.controller';
-import { authOptions } from "../auth/[...nextauth]/route";
-import { getServerSession } from "next-auth";
+import { NextResponse } from 'next/server'
+import { GradeController } from '../../controllers/grade.controller'
+import { authOptions } from '../auth/[...nextauth]/route'
+import { getServerSession } from 'next-auth'
 
-//ดูชุดประเมิน
+// ─── ดูชุดประเมิน ───────────────────────────────
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions)
     if (!session)
       return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
+    await GradeController.ensureDefaultSchema()
 
     const { searchParams } = new URL(req.url)
-    const status = searchParams.get('status')  
+    const status = searchParams.get('status') || undefined
     const result = await GradeController.listSchemas(status)
-    return NextResponse.json({ ok: true, data: result }, { status: 200 })
+    return NextResponse.json({ ok: true, data: result })
   } catch (err: any) {
-    console.error('Get grade error:', err)
+    console.error('GET /api/grade-schema error:', err)
     return NextResponse.json({ ok: false, message: err.message }, { status: 500 })
   }
 }
 
-
-//สร้างชุดประเมิน (พวกหัวข้อ)
+// ─── อัปเดตน้ำหนักหัวข้อ ─────────────────────────
 export async function POST(req: Request) {
   try {
-    const session = await getServerSession(authOptions);
+    const session = await getServerSession(authOptions)
     if (!session)
-      return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+      return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-    const role = session.user.role?.toLowerCase();
+    const role = session.user.role?.toLowerCase()
     if (role !== 'hr')
-      return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 });
+      return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
 
-    const body = await req.json();
-    const result = await GradeController.createSchemaWithItems(body);
+    await GradeController.ensureDefaultSchema()
 
-    return NextResponse.json({ ok: true, data: result }, { status: 201 });
+    const body = await req.json()
+    if (!body?.items || !Array.isArray(body.items) || body.items.length === 0)
+      return NextResponse.json(
+        { ok: false, message: 'ต้องส่งรายการหัวข้อ (items)' },
+        { status: 400 }
+      )
+
+    const result = await GradeController.createSchemaWithItems(body)
+    return NextResponse.json({ ok: true, data: result })
   } catch (err: any) {
-    console.error('Create schema error:', err);
-    return NextResponse.json(
-      { ok: false, message: err.message || 'Server error' },
-      { status: 500 }
-    );
+    console.error('POST /api/grade-schema error:', err)
+    return NextResponse.json({ ok: false, message: err.message || 'Server error' }, { status: 500 })
   }
 }
-
-
-
-
-

@@ -27,12 +27,16 @@ export const EmployeeModel = {
   async ensureEmpNumber(user_id: number, emp_number: string | null) {
     if (emp_number) return emp_number;
 
-    const [rows]: any = await conn.query('SELECT MAX(employee_id) AS lastId FROM Employee');
-    const next = (rows[0].lastId || 0) + 1;
-    const newEmpNumber = `EMP${String(next).padStart(3, '0')}`;
+    const [[row]]: any = await conn.query(`
+      SELECT CONCAT('EMP', LPAD(COALESCE(MAX(CAST(SUBSTRING(emp_number, 4) AS UNSIGNED)) + 1, 1), 3, '0')) AS nextNum 
+      FROM Employee
+    `);
+
+    const newEmpNumber = row.nextNum;
     await conn.query('UPDATE Employee SET emp_number = ? WHERE user_id = ?', [newEmpNumber, user_id]);
     return newEmpNumber;
   },
+
 
   async updateEmployee(user_id: number, data: any) {
     const [result] = await conn.query<ResultSetHeader>(
