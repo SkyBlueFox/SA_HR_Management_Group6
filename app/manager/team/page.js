@@ -69,7 +69,7 @@ export default async function Page() {
           <strong>พนักงาน</strong>
           <strong>แผนก</strong>
           <strong>-</strong>
-          <strong>สถานะ</strong>
+          <strong>-</strong>
           <strong>หัวหน้า</strong>
         </div>
 
@@ -79,7 +79,7 @@ export default async function Page() {
               <div>{u.emp_number || "-"} - {u.user_name || "-"}</div>
               <div>{u.department_name || "-"}</div>
               <div>-</div>
-              <div>in_progress</div>
+              <div>-</div>
               <div>{u.lead_name || "-"}</div>
             </div>
           ))}

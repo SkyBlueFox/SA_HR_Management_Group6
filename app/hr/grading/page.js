@@ -1,5 +1,5 @@
 'use client';
-import { useState } from 'react';
+import { useState, useEffect} from 'react';
 
 // export default function Page(){
 //   const [mode,setMode]=useState('fixed'); // fixed | curve
@@ -24,27 +24,62 @@ import { useState } from 'react';
 
 
 
+
+
+
+
 export default function Page() {
   const [mode, setMode] = useState('fixed')
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
+  const [isReady, setIsReady] = useState(false)
+  const [showGrades, setShowGrades] = useState(false)
 
+  // โหลดข้อมูลพนักงานทั้งหมด
+  async function load() {
+    try {
+      const res = await fetch('/api/evaluation?status=submitted', { cache: 'no-store' })
+      const data = await res.json()
+      if (data.ok) {
+        setRows(data.data || [])
+
+        // ✅ ตรวจว่าคะแนนครบทุกช่องและไม่เป็น 0.0
+        const allValid = (data.data || []).every(r =>
+          r.subtotal_performance > 0 &&
+          r.subtotal_behavior > 0 &&
+          r.subtotal_attendance > 0
+        )
+         const filtered = data.data.filter(r =>
+          Number(r.subtotal_performance) > 0 &&
+          Number(r.subtotal_behavior) > 0 &&
+          Number(r.subtotal_attendance) > 0
+        )
+
+        setRows(filtered)
+        setIsReady(allValid)
+      }
+    } catch (err) {
+      console.error('โหลดข้อมูลไม่สำเร็จ:', err)
+    }
+  }
+
+  useEffect(() => { load() }, [])
+
+  // จำลองผลตัดเกรด
   async function simulate() {
+    if (!isReady) return alert('คะแนนพนักงานยังไม่ครบทุกคน')
     setLoading(true)
     try {
-      const res = await fetch('/api/evaluation?status=submitted')
-      const data = await res.json()
-      if (!data.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ')
-
-      const scores = data.data.map(r => ({
+      const scores = rows.map(r => ({
         ...r,
-        total_score: Number(r.total_score ?? 0)
+        total_score:
+          (Number(r.subtotal_performance) +
+           Number(r.subtotal_behavior) +
+           Number(r.subtotal_attendance)) / 3
       }))
 
       let simulated = []
-
       if (mode === 'fixed') {
-        // --- Fixed grading ---
         simulated = scores.map(r => {
           const s = r.total_score
           let grade = 'F'
@@ -55,7 +90,6 @@ export default function Page() {
           return { ...r, grade }
         })
       } else {
-        // --- Curve grading ---
         const sorted = [...scores].sort((a, b) => b.total_score - a.total_score)
         const n = sorted.length
         simulated = sorted.map((r, i) => {
@@ -70,6 +104,7 @@ export default function Page() {
       }
 
       setRows(simulated)
+      setShowGrades(true)
       alert(`จำลองผลแบบ ${mode === 'fixed' ? 'Fixed' : 'Curve'} สำเร็จ`)
     } catch (err) {
       alert('เกิดข้อผิดพลาด: ' + err.message)
@@ -78,9 +113,12 @@ export default function Page() {
     }
   }
 
-
+  // ยืนยันตัดเกรดจริง
   async function finalize() {
+    if (!isReady) return alert('คะแนนพนักงานยังไม่ครบทุกคน')
+    if (!showGrades) return alert('กรุณาจำลองผลก่อนตัดเกรดจริง')
     if (!confirm(`ยืนยันตัดเกรดจริงแบบ ${mode.toUpperCase()} หรือไม่?`)) return
+
     setLoading(true)
     try {
       const res = await fetch('/api/evaluation/finalize', {
@@ -98,8 +136,6 @@ export default function Page() {
     }
   }
 
-
-
   return (
     <div>
       <h2 style={{ color: '#0f2f75' }}>Grading</h2>
@@ -109,31 +145,40 @@ export default function Page() {
           <label><input type="radio" checked={mode==='fixed'} onChange={()=>setMode('fixed')} /> Fixed</label>
           <label><input type="radio" checked={mode==='curve'} onChange={()=>setMode('curve')} /> Curve</label>
         </div>
-        <div className="row" style={{ gap:8, marginTop:8 }}>
-          <button className="btn-ghost" onClick={simulate} disabled={loading}>
+
+        <div className="row" style={{ gap: 8, marginTop: 8 }}>
+          <button className="btn-ghost" onClick={simulate} disabled={loading || !isReady}>
             {loading ? 'กำลังจำลอง...' : 'จำลองผล'}
           </button>
-          <button className="btn" onClick={finalize} disabled={loading}>
+          <button className="btn" onClick={finalize} disabled={loading || !isReady}>
             {loading ? 'กำลังบันทึก...' : 'ยืนยันตัดเกรด'}
           </button>
-          {/* <button className="btn" onClick={confirm}>ยืนยันตัดเกรด</button> */}
         </div>
+
+        {!isReady && (
+          <p className="muted" style={{ marginTop: 8 }}>
+            * คะแนนพนักงานยังไม่ครบทุกช่อง (Performance / Behavior / Attendance)
+          </p>
+        )}
       </div>
 
-      {/* ✅ ส่วนแสดงผล */}
+      {/* ตารางแสดงผล */}
       <div className="table-card" style={{ marginTop: 16 }}>
         <div className="pill" style={{ gridTemplateColumns:'2fr 1fr 1fr 1fr' }}>
           <strong>พนักงาน</strong><strong>Subtotal</strong><strong>Total</strong><strong>Grade</strong>
         </div>
+
         {rows.length === 0 ? (
-          <div className="pill"><div>ยังไม่มีข้อมูลจำลอง</div></div>
+          <div className="pill"><div>ยังไม่มีข้อมูล</div></div>
         ) : (
           rows.map((r, i) => (
             <div key={i} className="pill" style={{ gridTemplateColumns:'2fr 1fr 1fr 1fr' }}>
               <div>{r.employee_name}</div>
-              <div>Perf {r.subtotal_performance ?? 0} • Beh {r.subtotal_behavior ?? 0}</div>
-              <div>{r.total_score ?? '-'}</div>
-              <div>{r.grade ?? '-'}</div>
+              <div>
+                Perf {r.subtotal_performance ?? 0} • Beh {r.subtotal_behavior ?? 0} • Att {r.subtotal_attendance ?? 0}
+              </div>
+              <div>{((Number(r.subtotal_performance) + Number(r.subtotal_behavior) + Number(r.subtotal_attendance)) / 3).toFixed(2)}</div>
+              <div>{showGrades ? (r.grade ?? '-') : '-'}</div>
             </div>
           ))
         )}

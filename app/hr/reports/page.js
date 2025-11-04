@@ -27,11 +27,6 @@
 
 
 
-
-
-
-
-
 'use client'
 import { useState, useEffect } from 'react'
 
@@ -39,15 +34,21 @@ export default function Page() {
   const [evaluations, setEvaluations] = useState([])
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(false)
+  const [latestRound, setLatestRound] = useState('')
 
-  // โหลดข้อมูลการประเมิน (เฉพาะรอบล่าสุด)
+  // โหลดข้อมูลการประเมิน
   async function loadEvaluations() {
-    const res = await fetch('/api/evaluation?status=submitted&latest=true', { cache: 'no-store' })
+    const res = await fetch('/api/evaluation?latest=true', { cache: 'no-store' })
     const data = await res.json()
-    if (data.ok) setEvaluations(data.data || [])
+    if (data.ok) {
+      setEvaluations(data.data || [])
+      if (data.data?.length) {
+        const latest = [...data.data].sort((a, b) => new Date(b.end_date) - new Date(a.end_date))[0]
+        setLatestRound(latest.round_name)
+      }
+    }
   }
 
-  // โหลดรายงานทั้งหมด
   async function loadReports() {
     const res = await fetch('/api/system/report', { cache: 'no-store' })
     const data = await res.json()
@@ -59,15 +60,26 @@ export default function Page() {
     loadReports()
   }, [])
 
-  // --- สร้างรายงานทั้งหมดในรอบล่าสุด (เฉพาะที่ยังไม่มี) --- //
+  // ✅ ต้องตรวจว่าทุกรายการในรอบล่าสุดเป็น approved เท่านั้น
+  function allEvaluationsApproved() {
+    const invalid = evaluations.filter(
+      ev => ev.round_name === latestRound && ev.status !== 'approved'
+    )
+    if (invalid.length > 0) {
+      alert(`พบ ${invalid.length} ใบประเมินในรอบ "${latestRound}" ที่ยังไม่อนุมัติ`)
+      return false
+    }
+    return true
+  }
+
+  // --- สร้างรายงานรอบล่าสุด --- //
   async function buildAll() {
     if (!evaluations.length) return alert('ไม่มีข้อมูลการประเมิน')
+    if (!latestRound) return alert('ไม่พบรอบล่าสุด')
+    if (!allEvaluationsApproved()) return
+
     setLoading(true)
-
     let success = 0, fail = 0
-
-    const latestRound = [...evaluations]
-      .sort((a, b) => new Date(b.end_date) - new Date(a.end_date))[0]?.round_name
 
     for (const ev of evaluations) {
       const exists = reports.some(r => r.evaluation_id === ev.evaluation_id)
@@ -97,8 +109,8 @@ export default function Page() {
 
   // --- ส่งรายงานให้ทุกคนในรอบล่าสุด --- //
   async function sendAll() {
-    const latestRound = [...evaluations]
-      .sort((a, b) => new Date(b.end_date) - new Date(a.end_date))[0]?.round_name
+    if (!latestRound) return alert('ไม่พบรอบล่าสุด')
+    if (!allEvaluationsApproved()) return
 
     const toSend = reports.filter(r => r.round_name === latestRound)
     if (!toSend.length) return alert('ไม่มีรายงานในรอบล่าสุด')
@@ -113,11 +125,7 @@ export default function Page() {
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
             report_id: r.report_id,
-            recipients: [
-              r.employee_email, // พนักงานเจ้าของรายงาน
-              r.lead_email,     // หัวหน้า
-              r.hr_email        // HR
-            ],
+            recipients: [r.employee_email, r.lead_email, r.hr_email],
             scope: 'internal',
             expire_at: '2025-12-31',
           }),
@@ -138,6 +146,17 @@ export default function Page() {
     <div>
       <h2 style={{ color: '#0f2f75' }}>Reports & Analytics</h2>
 
+      <div className="section" style={{ marginBottom: 8 }}>
+        <label style={{ color: '#64748B' }}>รอบล่าสุดที่จะสร้างรายงาน:</label>
+        <input
+          type="text"
+          className="input"
+          value={latestRound || 'ไม่พบรอบล่าสุด'}
+          readOnly
+          style={{ width: '100%', background: '#f8fafc', marginTop: 4 }}
+        />
+      </div>
+
       <div className="row" style={{ gap: 8 }}>
         <button className="btn" onClick={buildAll} disabled={loading}>
           {loading ? 'กำลังสร้าง...' : 'สร้างรายงานรอบล่าสุด'}
@@ -156,11 +175,7 @@ export default function Page() {
           <div className="muted" style={{ padding: 8 }}>ไม่มีรายงาน</div>
         ) : (
           reports.map((r, i) => (
-            <div
-              key={i}
-              className="pill"
-              style={{ gridTemplateColumns: '2fr 1fr 1fr 140px' }}
-            >
+            <div key={i} className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 140px' }}>
               <div>{r.file_name || `${r.emp_number}-${r.round_name}.pdf`}</div>
               <div>{r.status || 'พร้อมส่ง'}</div>
               <div>{r.generated_at?.slice(0, 10)}</div>
@@ -181,5 +196,3 @@ export default function Page() {
     </div>
   )
 }
-
-

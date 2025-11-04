@@ -151,7 +151,7 @@ CREATE TABLE EvaluationScore (
   UNIQUE (evaluation_id, item_id)
 );
 
-CREATE TABLE NotifyLog ( -- ใช้ทำแจ้งเตือนสำหรับผู้ที่เกี่ยวข้อง
+CREATE TABLE NotifyLog ( 
   notify_id INT AUTO_INCREMENT PRIMARY KEY,
   round_id INT NULL,
   channel VARCHAR(50),

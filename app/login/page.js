@@ -158,12 +158,12 @@ export default function Page() {
           </div>
         </div>
 
-        <div className="actions">
+        {/* <div className="actions">
           <label style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
             <input type="checkbox" /> จำการเข้าสู่ระบบ
           </label>
           <a className="link" href="#">ลืมรหัสผ่าน</a>
-        </div>
+        </div> */}
 
         {err && (
           <div style={{ color: '#b91c1c', fontSize: 12, marginTop: 8 }}>

@@ -73,19 +73,58 @@ export class EvaluationModel {
     return { evaluation: evalRows[0], scores: scoreRows }
   }
 
+  // async updateScores(evaluation_id: number, scores: any[]) {
+  //   if (!Array.isArray(scores) || scores.length === 0) return
+  //   for (const s of scores) {
+  //     await this.conn.query(
+  //       `UPDATE EvaluationScore SET score_value=? WHERE evaluation_id=? AND item_id=?`,
+  //       [s.score_value ?? null, evaluation_id, s.item_id]
+  //     )
+  //   }
+  //   await this.conn.query(
+  //     `UPDATE Evaluation SET status='submitted', updated_at=CURRENT_TIMESTAMP WHERE evaluation_id=?`,
+  //     [evaluation_id]
+  //   )
+  // }
+
+
   async updateScores(evaluation_id: number, scores: any[]) {
     if (!Array.isArray(scores) || scores.length === 0) return
+
+    let hasPerf = false, hasBeh = false, hasAtt = false
+
     for (const s of scores) {
       await this.conn.query(
         `UPDATE EvaluationScore SET score_value=? WHERE evaluation_id=? AND item_id=?`,
         [s.score_value ?? null, evaluation_id, s.item_id]
       )
+
+      // ตรวจสอบว่าคะแนนช่องไหนถูกกรอกแล้วบ้าง
+      if (s.item_name?.toLowerCase().includes('performance') && s.score_value != null)
+        hasPerf = true
+      if (s.item_name?.toLowerCase().includes('behavior') && s.score_value != null)
+        hasBeh = true
+      if (s.item_name?.toLowerCase().includes('attendance') && s.score_value != null)
+        hasAtt = true
     }
-    await this.conn.query(
-      `UPDATE Evaluation SET status='submitted', updated_at=CURRENT_TIMESTAMP WHERE evaluation_id=?`,
-      [evaluation_id]
-    )
+
+    if (hasPerf && hasBeh && hasAtt) {
+      await this.conn.query(
+        `UPDATE Evaluation 
+        SET status='submitted', updated_at=CURRENT_TIMESTAMP 
+        WHERE evaluation_id=?`,
+        [evaluation_id]
+      )
+    } else {
+      await this.conn.query(
+        `UPDATE Evaluation 
+        SET updated_at=CURRENT_TIMESTAMP 
+        WHERE evaluation_id=?`,
+        [evaluation_id]
+      )
+    }
   }
+
 
   async recalcAll(round_id?: number) {
     const where = round_id ? 'WHERE e.round_id = ?' : ''
