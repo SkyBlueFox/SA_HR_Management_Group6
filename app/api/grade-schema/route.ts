@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { GradeController } from '../../controllers/grade.controller'
+import { EvaluationController } from '../../controllers/evaluation.controller'
 import { authOptions } from '../auth/[...nextauth]/route'
 import { getServerSession } from 'next-auth'
 
@@ -10,11 +10,11 @@ export async function GET(req: Request) {
     if (!session)
       return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-    await GradeController.ensureDefaultSchema()
+    await EvaluationController.ensureDefaultSchema()
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status') || undefined
-    const result = await GradeController.listSchemas(status)
+    const result = await EvaluationController.listSchemas()
     return NextResponse.json({ ok: true, data: result })
   } catch (err: any) {
     console.error('GET /api/grade-schema error:', err)
@@ -33,7 +33,7 @@ export async function POST(req: Request) {
     if (role !== 'hr')
       return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
 
-    await GradeController.ensureDefaultSchema()
+    await EvaluationController.ensureDefaultSchema()
 
     const body = await req.json()
     if (!body?.items || !Array.isArray(body.items) || body.items.length === 0)
@@ -42,10 +42,13 @@ export async function POST(req: Request) {
         { status: 400 }
       )
 
-    const result = await GradeController.createSchemaWithItems(body)
+    const result = await EvaluationController.createSchemaWithItems(body)
     return NextResponse.json({ ok: true, data: result })
   } catch (err: any) {
     console.error('POST /api/grade-schema error:', err)
     return NextResponse.json({ ok: false, message: err.message || 'Server error' }, { status: 500 })
   }
 }
+
+
+

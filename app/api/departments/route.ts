@@ -1,15 +1,19 @@
 import { NextResponse } from 'next/server';
 import { authOptions } from "../auth/[...nextauth]/route"
 import { getServerSession } from "next-auth"
-import { listDepartment } from '../../controllers/department.controller';
-import { DepartmentController } from '../../controllers/department.controller';
+import { HRController } from '../../controllers/hr.controller'
+
 
 export async function GET(req: Request) {
   const session = await getServerSession(authOptions)
-  if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+  if (!session)
+    return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-  return listDepartment();
+  const result = await HRController.listDepartments()
+  return NextResponse.json(result, { status: result.ok ? 200 : 500 })
 }
+
+
 
 
 //เพิ่มแผนกใหม่พร้อมผูกหัวหน้าแผนก
@@ -23,7 +27,7 @@ export async function POST(req: Request) {
     if (role?.toLowerCase() !== 'hr') return { ok: false, status: 403, message: 'Forbidden: HR only' };
     
 
-    const result = await DepartmentController.createDepartment(
+    const result = await HRController.createDepartment(
       department_name,
       lead_id,
     );

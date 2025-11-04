@@ -85,15 +85,26 @@ export default function Page() {
               <div>{r.status}</div>
               <div>{r.total_score ?? '-'}</div>
               <div style={{ display: 'flex', gap: 8 }}>
-                {r.file_path
-                  ? <a className="btn" href={`/api/report/${r.report_id}/download`} target="_blank">Download</a>
-                  : <button className="btn" disabled>Pending</button>}
-                <a
-                  className="btn-ghost"
-                  href={`mailto:hr@company.com?subject=สอบถามผลประเมิน ${encodeURIComponent(r.round_name)}`}
-                >
-                  Contact HR
-                </a>
+                {r.file_path ? (
+                  <>
+                   <a
+                      className="btn"
+                      href={`mailto:hr@company.com?subject=สอบถามผลประเมิน ${encodeURIComponent(r.round_name)}&body=เรียน HR,\n\nขอสอบถามรายละเอียดผลการประเมินรอบ ${r.round_name} ของข้าพเจ้า (${r.total_score ?? '-'} คะแนน).`}
+                    >
+                      สอบถาม
+                    </a>
+
+                    <a
+                      className="btn-ghost"
+                      href={`/api/system/report/${r.report_id}/download`}
+                      target="_blank"
+                    >
+                      Download
+                    </a>
+                  </>
+                ) : (
+                  <button className="btn" disabled>Pending</button>
+                )}
               </div>
             </div>
           ))

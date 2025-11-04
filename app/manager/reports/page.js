@@ -39,7 +39,7 @@ export default function Page() {
   async function loadReports() {
     setLoading(true)
     try {
-      const res = await fetch('/api/report?scope=lead', { cache: 'no-store' })
+      const res = await fetch('/api/system/report?scope=lead', { cache: 'no-store' })
       const data = await res.json()
       if (data.ok) setReports(data.data || [])
     } catch (err) {
@@ -85,7 +85,7 @@ export default function Page() {
               <div>
                 <a
                   className="btn"
-                  href={`/api/report/${r.report_id}/download`}
+                  href={`/api/system/report/${r.report_id}/download`}
                   target="_blank"
                   rel="noopener noreferrer"
                 >

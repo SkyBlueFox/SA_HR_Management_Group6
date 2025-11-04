@@ -1,40 +1,25 @@
 import type { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise'
+import { BaseModel } from './base.model'
 
-export type EvaluationRow = RowDataPacket & {
-  evaluation_id: number
-  employee_id: number
-  evaluator_id: number
-  round_id: number
-  schema_id: number | null
-  total_score: number | null
-  grade: string | null
-  comment: string | null
-  status: 'draft' | 'submitted' | 'approved'
-  created_at: string
-  updated_at: string
-}
+export class EvaluationModel {
+  constructor(private conn: PoolConnection) {}
 
-export const EvaluationModel = {
-  async createOne(
-    connection: PoolConnection,
-    data: {
-      employee_id: number
-      evaluator_id: number
-      round_id: number
-      schema_id: number
-    }
-  ) {
-    const [res] = await connection.query<ResultSetHeader>(
-      `INSERT INTO Evaluation 
-       (employee_id, evaluator_id, round_id, schema_id, status)
+  async createOne(data: {
+    employee_id: number
+    evaluator_id: number
+    round_id: number
+    schema_id: number
+  }) {
+    const [res] = await this.conn.query<ResultSetHeader>(
+      `INSERT INTO Evaluation (employee_id, evaluator_id, round_id, schema_id, status)
        VALUES (?, ?, ?, ?, 'draft')`,
       [data.employee_id, data.evaluator_id, data.round_id, data.schema_id]
     )
     return res.insertId
-  },
+  }
 
-  async listEvaluations(connection: PoolConnection, userId: number, role: string): Promise<RowDataPacket[]> {
-    const [rows] = await connection.query<RowDataPacket[]>(`
+  async list(userId: number, role: string) {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
       SELECT 
         emp.emp_number,
         u.email, 
@@ -65,166 +50,122 @@ export const EvaluationModel = {
       ORDER BY e.created_at DESC
     `, [role, userId])
     return rows
-  },
+  }
 
-  async getEvaluationDetail(connection: PoolConnection, evaluation_id: number) {
-    const [evalRows]: any = await connection.query(
-      `
+  async getDetail(evaluation_id: number) {
+    const [evalRows]: any = await this.conn.query(`
       SELECT e.evaluation_id, e.status, emp.employee_id, u.name AS employee_name, r.round_name
       FROM Evaluation e
       JOIN Employee emp ON e.employee_id = emp.employee_id
       JOIN Users u ON emp.user_id = u.user_id
       JOIN EvalRound r ON e.round_id = r.round_id
-      WHERE e.evaluation_id = ?;
-      `,
-      [evaluation_id]
-    )
+      WHERE e.evaluation_id = ?
+    `, [evaluation_id])
 
-    const [scoreRows]: any = await connection.query(
-      `
+    const [scoreRows]: any = await this.conn.query(`
       SELECT gi.item_id, gi.item_name, gi.weight, gi.max_score,
              es.score_value, es.comment
       FROM EvaluationScore es
       JOIN GradeItem gi ON es.item_id = gi.item_id
-      WHERE es.evaluation_id = ?;
-      `,
-      [evaluation_id]
-    )
+      WHERE es.evaluation_id = ?
+    `, [evaluation_id])
 
     return { evaluation: evalRows[0], scores: scoreRows }
-  },
+  }
 
-  async updateScores(connection: PoolConnection, evaluation_id: number, scores: any[]) {
+  async updateScores(evaluation_id: number, scores: any[]) {
     if (!Array.isArray(scores) || scores.length === 0) return
-
     for (const s of scores) {
-      await connection.query(
-        `
-        UPDATE EvaluationScore
-        SET score_value = ?
-        WHERE evaluation_id = ? AND item_id = ?
-        `,
+      await this.conn.query(
+        `UPDATE EvaluationScore SET score_value=? WHERE evaluation_id=? AND item_id=?`,
         [s.score_value ?? null, evaluation_id, s.item_id]
       )
     }
-
-    await connection.query(
-      `
-      UPDATE Evaluation
-      SET status = 'submitted',
-          updated_at = CURRENT_TIMESTAMP
-      WHERE evaluation_id = ?
-      `,
+    await this.conn.query(
+      `UPDATE Evaluation SET status='submitted', updated_at=CURRENT_TIMESTAMP WHERE evaluation_id=?`,
       [evaluation_id]
     )
-  },
+  }
 
-  async recalculateAll(connection: PoolConnection, round_id: number | null = null) {
-    const whereClause = round_id ? 'WHERE e.round_id = ?' : ''
+  async recalcAll(round_id?: number) {
+    const where = round_id ? 'WHERE e.round_id = ?' : ''
     const params = round_id ? [round_id] : []
-
-    await connection.query(
+    await this.conn.query(
       `
       UPDATE Evaluation e
       JOIN (
         SELECT 
           es.evaluation_id,
-          SUM(CASE WHEN gi.item_name = 'Performance' THEN es.score_value * es.weight / 100 ELSE 0 END) AS subtotal_performance,
-          SUM(CASE WHEN gi.item_name = 'Behavior'   THEN es.score_value * es.weight / 100 ELSE 0 END) AS subtotal_behavior,
-          SUM(CASE WHEN gi.item_name = 'Attendance' THEN es.score_value * es.weight / 100 ELSE 0 END) AS subtotal_attendance
+          SUM(CASE WHEN gi.item_name='Performance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_performance,
+          SUM(CASE WHEN gi.item_name='Behavior' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_behavior,
+          SUM(CASE WHEN gi.item_name='Attendance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_attendance
         FROM EvaluationScore es
-        JOIN GradeItem gi ON es.item_id = gi.item_id
+        JOIN GradeItem gi ON es.item_id=gi.item_id
         GROUP BY es.evaluation_id
-      ) s ON e.evaluation_id = s.evaluation_id
-      ${whereClause}
+      ) s ON e.evaluation_id=s.evaluation_id
+      ${where}
       SET 
-        e.subtotal_performance = COALESCE(s.subtotal_performance, 0),
-        e.subtotal_behavior    = COALESCE(s.subtotal_behavior, 0),
-        e.subtotal_attendance  = COALESCE(s.subtotal_attendance, 0),
-        e.total_score = COALESCE(s.subtotal_performance,0)
-                      + COALESCE(s.subtotal_behavior,0)
-                      + COALESCE(s.subtotal_attendance,0),
-        e.result_candidate = IF(e.total_score >= 3, 'pass', 'fail'),
-        e.updated_at = CURRENT_TIMESTAMP
+        e.subtotal_performance=COALESCE(s.subtotal_performance,0),
+        e.subtotal_behavior=COALESCE(s.subtotal_behavior,0),
+        e.subtotal_attendance=COALESCE(s.subtotal_attendance,0),
+        e.total_score=COALESCE(s.subtotal_performance,0)+COALESCE(s.subtotal_behavior,0)+COALESCE(s.subtotal_attendance,0),
+        e.result_candidate=IF(e.total_score>=3,'pass','fail'),
+        e.updated_at=CURRENT_TIMESTAMP
       `,
       params
     )
+    return { ok: true }
+  }
 
-    return { ok: true, message: 'Recalculated all evaluation scores' }
-  },
-
-  async finalizeGrades(connection: PoolConnection, mode: 'fixed' | 'curve', author: number) {
-    // ฟังก์ชันนี้ใช้ transaction ที่ controller ควบคุมภายนอกได้
-    // ที่นี่เพียงแต่ดำเนินการ query ตาม mode
-    // การ begin/commit/rollback จะอยู่ใน controller
-    const [snap] = await connection.query<ResultSetHeader>(
+  async finalize(mode: 'fixed' | 'curve', author: number) {
+    await this.conn.query(
       `INSERT INTO GradeCutSnapshot (params, mode, author)
        VALUES (?, ?, ?)`,
       [JSON.stringify({ timestamp: new Date() }), mode, author]
     )
 
     if (mode === 'fixed') {
-      await connection.query(`
+      await this.conn.query(`
         UPDATE Evaluation
         SET grade = CASE
             WHEN total_score >= 4.5 THEN 'A'
             WHEN total_score >= 4.0 THEN 'B'
             WHEN total_score >= 3.0 THEN 'C'
             WHEN total_score >= 2.0 THEN 'D'
-            ELSE 'F'
-          END,
-          result_candidate = CASE
-            WHEN total_score >= 3.0 THEN 'pass'
-            ELSE 'fail'
-          END,
-          validation_status = 'pass',
-          updated_at = CURRENT_TIMESTAMP
-        WHERE status = 'submitted'
+            ELSE 'F' END,
+          result_candidate = IF(total_score >= 3.0,'pass','fail'),
+          validation_status='pass',
+          updated_at=CURRENT_TIMESTAMP
+        WHERE status='submitted'
       `)
     } else {
-      await connection.query(`
+      await this.conn.query(`
         WITH ranked AS (
-          SELECT 
-            evaluation_id,
-            PERCENT_RANK() OVER (ORDER BY total_score DESC) AS pct
-          FROM Evaluation
-          WHERE status = 'submitted'
+          SELECT evaluation_id,
+                 PERCENT_RANK() OVER (ORDER BY total_score DESC) AS pct
+          FROM Evaluation WHERE status='submitted'
         )
         UPDATE Evaluation e
-        JOIN ranked r ON e.evaluation_id = r.evaluation_id
+        JOIN ranked r ON e.evaluation_id=r.evaluation_id
         SET e.grade = CASE
             WHEN r.pct <= 0.1 THEN 'A'
             WHEN r.pct <= 0.3 THEN 'B'
             WHEN r.pct <= 0.6 THEN 'C'
             WHEN r.pct <= 0.9 THEN 'D'
-            ELSE 'F'
-          END,
-          e.result_candidate = CASE
-            WHEN r.pct <= 0.9 THEN 'pass'
-            ELSE 'fail'
-          END,
-          e.validation_status = 'pass',
-          e.updated_at = CURRENT_TIMESTAMP
+            ELSE 'F' END,
+          e.result_candidate = IF(r.pct <= 0.9,'pass','fail'),
+          e.validation_status='pass',
+          e.updated_at=CURRENT_TIMESTAMP
       `)
     }
+    return { ok: true }
+  }
 
-    return { ok: true, message: 'Finalized grades successfully' }
-  },
-
-
-
-   async getMyResults(conn: PoolConnection, user_id: number) {
-    const [rows] = await conn.query<RowDataPacket[]>(`
-      SELECT 
-        e.evaluation_id,
-        e.status,
-        e.total_score,
-        e.grade,
-        r.round_name,
-        r.start_date,
-        r.end_date,
-        rep.report_id,
-        a.meta->>'$.file' AS file_path
+  async getMyResults(user_id: number) {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
+      SELECT e.evaluation_id, e.status, e.total_score, e.grade,
+             r.round_name, r.start_date, r.end_date,
+             rep.report_id, a.meta->>'$.file' AS file_path
       FROM Evaluation e
       JOIN Employee emp ON e.employee_id = emp.employee_id
       JOIN Users u ON emp.user_id = u.user_id
@@ -234,15 +175,11 @@ export const EvaluationModel = {
       WHERE u.user_id = ?
       ORDER BY r.end_date DESC
     `, [user_id])
-
     return rows
-  },
+  }
 
-
-
-
-    async getEvalHistory(conn, id) {
-    const [rows] = await conn.query(`
+  async getEvalHistory(employee_id: number) {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
       SELECT r.round_name AS round,
              ROUND(AVG(es.score_value), 2) AS overall,
              MIN(es.comment) AS strengths,
@@ -253,7 +190,129 @@ export const EvaluationModel = {
       WHERE e.employee_id = ?
       GROUP BY r.round_id
       ORDER BY r.start_date DESC
-    `, [id])
+    `, [employee_id])
     return rows
   }
+}
+
+
+export class EvalRoundModel extends BaseModel<RowDataPacket> {
+  constructor(conn: PoolConnection) {
+    super(conn)
+  }
+
+  async create(data: {
+    round_name: string
+    start_date: string
+    end_date: string
+    description?: string
+    status: 'draft' | 'active' | 'closed'
+  }) {
+    const [res] = await this.conn.query<ResultSetHeader>(
+      `INSERT INTO EvalRound (round_name, start_date, end_date, description, status)
+       VALUES (?, ?, ?, ?, ?)`,
+      [data.round_name, data.start_date, data.end_date, data.description ?? null, data.status]
+    )
+    return res.insertId
+  }
+
+  async list(status?: string) {
+    let sql = `SELECT * FROM EvalRound`
+    const params: any[] = []
+    if (status) { sql += ' WHERE status = ?'; params.push(status) }
+    sql += ' ORDER BY created_at DESC'
+    const [rows] = await this.conn.query<RowDataPacket[]>(sql, params)
+    return rows
+  }
+
+  async findActive() {
+    const [rows]: any = await this.conn.query(`SELECT * FROM EvalRound WHERE status='active' LIMIT 1`)
+    return rows[0] ?? null
+  }
+
+  async findById(round_id: number) {
+    const rows = await this.q<RowDataPacket[]>(`
+      SELECT * FROM EvalRound WHERE round_id = ?
+    `, [round_id])
+    return rows[0] || null
+  }
+
+
+
+  async updateStatus(round_id: number, newStatus: 'draft' | 'active' | 'closed') {
+    await this.conn.query(`UPDATE EvalRound SET status=? WHERE round_id=?`, [newStatus, round_id])
+  }
+}
+
+
+export class GradeModel {
+  constructor(private conn: PoolConnection) {}
+
+  async createSchema(name: string, description?: string, version?: string) {
+    const [res] = await this.conn.query<ResultSetHeader>(
+      `INSERT INTO GradeSchema (schema_name, description, version) VALUES (?, ?, ?)`,
+      [name, description ?? null, version ?? null]
+    )
+    return res.insertId
+  }
+
+  async addItems(
+    schemaId: number,
+    items: { item_name: string; weight: number; max_score?: number }[]
+  ) {
+    if (!items.length) throw new Error('ไม่มีหัวข้อเกณฑ์')
+
+    const values = items.map(i => [schemaId, i.item_name, null, i.weight, i.max_score ?? 5.0])
+    await this.conn.query(
+      `
+      INSERT INTO GradeItem (schema_id, item_name, description, weight, max_score)
+      VALUES ?
+      ON DUPLICATE KEY UPDATE
+        weight = VALUES(weight),
+        max_score = VALUES(max_score),
+        created_at = NOW()
+      `,
+      [values]
+    )
+  }
+
+
+  async getSchemaWithItems(schemaId: number) {
+    const [schemas] = await this.conn.query<RowDataPacket[]>(
+      `SELECT * FROM GradeSchema WHERE schema_id = ?`,
+      [schemaId]
+    )
+    if (!schemas.length) return null
+    const [items] = await this.conn.query<RowDataPacket[]>(
+      `SELECT * FROM GradeItem WHERE schema_id = ? ORDER BY item_id`,
+      [schemaId]
+    )
+    return { ...schemas[0], items }
+  }
+
+  async getLatestSchema() {
+    const [rows] = await this.conn.query<RowDataPacket[]>(
+      `SELECT * FROM GradeSchema ORDER BY schema_id DESC LIMIT 1`
+    )
+    return rows[0] ?? null
+  }
+
+  async insertScores(evaluation_id: number, items: any[]) {
+    if (!items?.length) return
+    const values = items.map(it => [evaluation_id, it.item_id, null, it.weight, null])
+    await this.conn.query(
+      `INSERT INTO EvaluationScore (evaluation_id, item_id, score_value, weight, comment) VALUES ?`,
+      [values]
+    )
+  }
+
+    /** อัปเดตคะแนนเต็มสูงสุดของ Schema */
+  async updateMaxScore(schema_id: number, max_score: number) {
+    await this.conn.query(
+        `UPDATE GradeItem SET max_score = ? WHERE schema_id = ?`,
+        [max_score, schema_id]
+    )
+    }
+
+
 }

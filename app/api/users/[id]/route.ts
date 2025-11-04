@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { UserController } from '../../../controllers/user.controller';
+import { HRController } from '../../../controllers/hr.controller';
 import { authOptions } from "../../auth/[...nextauth]/route"
 import { getServerSession } from "next-auth"
 
@@ -12,7 +12,7 @@ export async function GET(req, { params }) {
     const role = session.user.role?.toLowerCase()
     const currentUserId = session.user.id
 
-    const result = await UserController.getUserById(id, role, currentUserId);
+    const result = await HRController.getUserById(id, role, currentUserId);
 
     return NextResponse.json(
       result.ok ? result.data : { message: result.message },

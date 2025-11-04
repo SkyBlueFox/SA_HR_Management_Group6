@@ -1,6 +1,6 @@
 
 import { NextResponse } from 'next/server';
-import { UserController } from '../../controllers/user.controller';
+import { HRController } from '../../controllers/hr.controller';
 import { authOptions } from "../auth/[...nextauth]/route"
 import { getServerSession } from "next-auth"
 
@@ -19,7 +19,7 @@ export async function GET(req: Request) {
     const departmentId = searchParams.get("department_id")
       ? Number(searchParams.get("department_id"))
       : undefined
-    const result = await UserController.listUsers(roleFilter, departmentId);
+    const result = await HRController.listUsers(roleFilter, departmentId);
 
     return NextResponse.json({ data: result })
   } catch (err) {
@@ -36,28 +36,30 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+    if (!session)
+      return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-    const { user_id, old_password, new_password } = await req.json();
+    const { user_id, old_password, new_password } = await req.json()
     const role = session.user.role?.toLowerCase()
-    const currentUserId = session.user.id
-    if (currentUserId !== Number(user_id) && role !== 'hr') {
-      return { ok: false, status: 403, message: 'Forbidden: cannot change others password' };
-    }
- 
-    const result = await UserController.changePassword(
+    const currentUserId = Number(session.user.id)
+
+    if (role !== 'hr' && currentUserId !== Number(user_id))
+      return NextResponse.json(
+        { ok: false, message: 'Forbidden: cannot change others password' },
+        { status: 403 }
+      )
+
+    const result = await HRController.changePassword(
       Number(user_id),
       old_password,
-      new_password,
-    );
+      new_password
+    )
 
-    return NextResponse.json(result, { status: result.status });
-  } catch (err) {
-    console.error('Change password error:', err);
-    return NextResponse.json(
-      { ok: false, message: 'Server error' },
-      { status: 500 }
-    );
+    return NextResponse.json(result, { status: result.status || 200 })
+  } catch (err: any) {
+    console.error('Change password error:', err)
+    return NextResponse.json({ ok: false, message: 'Server error' }, { status: 500 })
   }
 }
+
 

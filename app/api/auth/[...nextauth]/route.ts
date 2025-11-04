@@ -1,7 +1,8 @@
 import NextAuth from "next-auth"
 import CredentialsProvider from "next-auth/providers/credentials"
+// import { verifyUser } from "../../../controllers/Auth.Controller"
 import { verifyUser } from "../../../controllers/Auth.Controller"
-
+import { AuthService } from '../../../services/auth.service'
 
 
 export const authOptions = {
@@ -14,9 +15,13 @@ export const authOptions = {
         password: { label: "Password", type: "password" },
       },
       async authorize(credentials) {
+
         if (!credentials?.email || !credentials.password) return null
-        const user = await verifyUser(credentials.email, credentials.password)
-        if (!user) return null
+        // const user = await verifyUser(credentials.email, credentials.password)
+
+          const user = await AuthService.verifyUser(credentials.email, credentials.password)
+          if (!user) return null
+
         return {
           id: String(user.id),
           name: user.name,

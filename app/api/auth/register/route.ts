@@ -1,7 +1,7 @@
 import { authOptions } from "../../auth/[...nextauth]/route"
 import { getServerSession } from "next-auth"
 import { NextResponse } from 'next/server';
-import { UserController } from '../../../controllers/user.controller';
+import { HRController } from '../../../controllers/hr.controller';
 
 export async function POST(req: Request) {
       let session = null
@@ -19,7 +19,7 @@ export async function POST(req: Request) {
         console.log(currentRole, roleRequest )
 
       if(roleRequest === 'employee') {
-            const result = await UserController.registerUser(name, email, password, 'employee');
+            const result = await HRController.registerUser(name, email, password, 'employee');
             return NextResponse.json(result, { status: result.status });
 
         }
@@ -41,7 +41,7 @@ export async function POST(req: Request) {
             message: 'Forbidden: insufficient privileges',
             };
       }else{
-        const result = await UserController.registerUser(name, email, password, roleRequest);
+        const result = await HRController.registerUser(name, email, password, roleRequest);
         return NextResponse.json(result, { status: result.status });
 
       }

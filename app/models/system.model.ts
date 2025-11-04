@@ -1,0 +1,115 @@
+import type { PoolConnection, RowDataPacket, ResultSetHeader } from 'mysql2/promise'
+
+
+export class ReportModel {
+  constructor(private conn: PoolConnection) {}
+
+  async getFilePath(report_id: number) {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
+      SELECT a.meta->>'$.file' AS file_path, a.meta->>'$.name' AS file_name
+      FROM Report r
+      JOIN Attachment a ON r.attachment_id = a.attachment_id
+      WHERE r.report_id = ?
+    `, [report_id])
+    return rows[0] || null
+  }
+
+  async insert({ evaluation_id, attachment_id, filters }: { evaluation_id: number; attachment_id: number; filters: any }) {
+    const [res] = await this.conn.query<ResultSetHeader>(`
+      INSERT INTO Report (evaluation_id, attachment_id, filters)
+      VALUES (?, ?, ?)
+    `, [evaluation_id, attachment_id, JSON.stringify(filters)])
+    return res.insertId
+  }
+
+  async listAll() {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
+      SELECT 
+          r.report_id,
+          r.evaluation_id,
+          r.generated_at,
+          a.meta->>'$.name' AS file_name,
+          ev.round_name,
+          emp.emp_number,
+          u.name AS employee_name,
+          u.email
+      FROM Report r
+      JOIN Evaluation e ON r.evaluation_id = e.evaluation_id
+      JOIN EvalRound ev ON e.round_id = ev.round_id
+      JOIN Employee emp ON e.employee_id = emp.employee_id
+      JOIN Users u ON emp.user_id = u.user_id
+      LEFT JOIN Attachment a ON r.attachment_id = a.attachment_id
+      ORDER BY r.generated_at DESC
+    `)
+    return rows
+  }
+}
+
+
+export class ReadReceiptModel {
+  constructor(private conn: PoolConnection) {}
+
+  async insert(reportId: number, role: string) {
+    await this.conn.query(`
+      INSERT INTO ReadReceipt (report_id, user_role)
+      VALUES (?, ?)
+    `, [reportId, role])
+  }
+}
+
+
+export type NotifyLogRow = RowDataPacket & {
+  notify_id: number
+  round_id: number | null
+  channel: string | null
+  recipients: string | null
+  status: 'pending' | 'sent' | 'failed'
+  event: string | null
+  sent_at: string
+}
+
+export type PublicNotify = Pick<
+  NotifyLogRow,
+  'notify_id' | 'round_id' | 'channel' | 'recipients' | 'status' | 'event' | 'sent_at'
+>
+
+function toPublic(n: NotifyLogRow): PublicNotify {
+  const { notify_id, round_id, channel, recipients, status, event, sent_at } = n
+  return { notify_id, round_id, channel, recipients, status, event, sent_at }
+}
+
+export class NotifyModel {
+  constructor(private conn: PoolConnection) {}
+
+  async all(): Promise<PublicNotify[]> {
+    const [rows] = await this.conn.query<NotifyLogRow[]>(
+      `SELECT * FROM NotifyLog ORDER BY sent_at DESC`
+    )
+    return rows.map(toPublic)
+  }
+
+  async findById(id: number): Promise<PublicNotify | null> {
+    const [rows] = await this.conn.query<NotifyLogRow[]>(
+      `SELECT * FROM NotifyLog WHERE notify_id = ?`,
+      [id]
+    )
+    return rows[0] ? toPublic(rows[0]) : null
+  }
+
+  async create(data: Omit<NotifyLogRow, 'notify_id' | 'sent_at'>): Promise<number> {
+    const [res] = await this.conn.query<ResultSetHeader>(
+      `INSERT INTO NotifyLog (round_id, channel, recipients, status, event)
+       VALUES (?, ?, ?, ?, ?)`,
+      [data.round_id, data.channel, data.recipients, data.status, data.event]
+    )
+    return res.insertId
+  }
+
+  async updateStatus(id: number, status: 'pending' | 'sent' | 'failed'): Promise<boolean> {
+    const [res] = await this.conn.query<ResultSetHeader>(
+      `UPDATE NotifyLog SET status = ? WHERE notify_id = ?`,
+      [status, id]
+    )
+    return res.affectedRows > 0
+  }
+}

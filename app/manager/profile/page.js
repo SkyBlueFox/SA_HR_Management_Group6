@@ -42,5 +42,6 @@ export default function Page() {
 
   
 
-  return <ProfileForm user={user} />
+  return <ProfileForm user={user} user_id={session?.user?.id} />
+
 }

@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
 import { authOptions } from '../auth/[...nextauth]/route'
-import { EvaluationController } from '../../controllers/evalution.controller'
+import { EvaluationController } from '../../controllers/evaluation.controller'
 
 //แสดงใบประเมินในหน้าหัวหน้า
 export async function GET() {

@@ -2,7 +2,7 @@ import { getConnection } from '../lib/db'
 import { EvalRoundModel } from '../models/round.model'
 import { GradeModel } from '../models/grade.model'
 import { EvaluationModel } from '../models/evaluation.model'
-import { DepartmentModel } from '../models/department.model'
+import { DepartmentModel } from '../models/ิbkk/department.model'
 import { UserController } from './user.controller'
 import { AttendanceModel } from '../models/attendance.model'
 

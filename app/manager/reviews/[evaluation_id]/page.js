@@ -126,8 +126,11 @@ export default function ReviewPage() {
     try {
       const res = await fetch(`/api/evaluation/scores/attendance?employee_id=${info.employee_id}`)
       const data = await res.json()
-      if (!data.ok || !data.data?.[0]) throw new Error('ไม่พบข้อมูลการเข้างาน')
-      const rate = Number(data.data[0].attendance_rate) || 0
+
+      const arr = data.data?.data || []   // <<— ดึงชั้นในให้ถูก
+      if (!data.ok || !arr[0]) throw new Error('ไม่พบข้อมูลการเข้างาน')
+
+      const rate = Number(arr[0].attendance_rate) || 0
       const score = Math.round((rate / 100) * 5 * 100) / 100
       setForm(prev => ({ ...prev, attendance: score }))
     } catch (err) {
@@ -136,6 +139,7 @@ export default function ReviewPage() {
       setLoading(false)
     }
   }
+
 
   async function submit(e) {
     e.preventDefault()

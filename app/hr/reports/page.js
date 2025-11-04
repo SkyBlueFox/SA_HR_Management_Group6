@@ -49,7 +49,7 @@ export default function Page() {
 
   // โหลดรายงานทั้งหมด
   async function loadReports() {
-    const res = await fetch('/api/report', { cache: 'no-store' })
+    const res = await fetch('/api/system/report', { cache: 'no-store' })
     const data = await res.json()
     if (data.ok) setReports(data.data || [])
   }
@@ -74,7 +74,7 @@ export default function Page() {
       if (exists || ev.round_name !== latestRound) continue
 
       try {
-        const res = await fetch('/api/report/generate', {
+        const res = await fetch('/api/system/report/generate', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({
@@ -108,7 +108,7 @@ export default function Page() {
 
     for (const r of toSend) {
       try {
-        const res = await fetch('/api/report/share', {
+        const res = await fetch('/api/system/report/share', {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
           body: JSON.stringify({

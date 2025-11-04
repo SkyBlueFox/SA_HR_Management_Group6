@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getServerSession } from 'next-auth'
-import { authOptions } from '../../auth/[...nextauth]/route'
-import { ReportController } from '../../../controllers/report.controller'
+import { authOptions } from '../../../auth/[...nextauth]/route'
+import { SystemController } from '../../../../controllers/system.controller'
 
 export const runtime = 'nodejs'
 
@@ -15,13 +15,12 @@ export async function POST(req: Request) {
     return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
 
   try {
-    const body = await req.json()
-    const { report_id, scope, expire_at } = body
+    const { report_id, scope, expire_at } = await req.json()
 
     if (!report_id)
       return NextResponse.json({ ok: false, message: 'Missing report_id' }, { status: 400 })
 
-    const result = await ReportController.sendReports({
+    const result = await SystemController.sendReports({
       report_id,
       scope,
       expire_at,

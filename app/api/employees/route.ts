@@ -1,9 +1,7 @@
 import { NextResponse } from 'next/server';
-import { EmployeeController } from '../../controllers/employee.controller';
+import { HRController } from '../../controllers/hr.controller'
 import { authOptions } from "../auth/[...nextauth]/route"
 import { getServerSession } from "next-auth"
-
-
 
 
 //updateProfile พนักงานทุกคน
@@ -31,7 +29,7 @@ export async function POST(req: Request) {
     const file = formData.get('attachment') as File | null;
     if (file && file.size > 0) fields.attachment = file;
 
-    const result = await EmployeeController.updateProfile(userId, fields, role);
+    const result = await  HRController.updateEmployeeProfile(userId, fields, role);
     return NextResponse.json(result, { status: result.status ?? 200 });
 
   } catch (err) {

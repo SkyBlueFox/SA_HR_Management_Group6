@@ -81,7 +81,7 @@ export default function TopBar() {
       </h3>
 
       <div style={{ display: 'flex', gap: 8, alignItems: 'center' }}>
-        <input className="search" placeholder="Search..." aria-label="Search" />
+        {/* <input className="search" placeholder="Search..." aria-label="Search" /> */}
 
          {/* ปุ่มกดดูแจ้งเตือน */}
         <div

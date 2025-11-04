@@ -12,6 +12,7 @@ export default function ProfileForm({ user }) {
   const [newPw, setNew] = useState('');
   const [cfPw, setCf] = useState('');
 
+
   async function changePw(e) {
     e.preventDefault();
     if (!oldPw || !newPw) return alert('กรอกข้อมูลให้ครบ');
@@ -24,7 +25,7 @@ export default function ProfileForm({ user }) {
         headers: { 'Content-Type': 'application/json' },
         credentials: 'include',
         body: JSON.stringify({
-          user_id: userId,
+          user_id: user?.user_id,
           old_password: oldPw,
           new_password: newPw,
         }),
@@ -85,6 +86,10 @@ export default function ProfileForm({ user }) {
       try {
         const res = await fetch('/api/departments', { credentials: 'include' });
         const json = await res.json();
+        //console.log('USER ID:', user?.user_id)
+        //console.log('USER:', user)
+
+
         if (json.ok && Array.isArray(json.data)) setDepartments(json.data);
         else setDepartments([]);
       } catch (err) {

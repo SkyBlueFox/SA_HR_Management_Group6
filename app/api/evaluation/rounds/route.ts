@@ -1,7 +1,7 @@
-import { NextResponse } from 'next/server';
-import { authOptions } from "../../auth/[...nextauth]/route";
-import { getServerSession } from "next-auth";
-import { EvalRoundController } from '../../../controllers/evalround.controller';
+import { NextResponse } from 'next/server'
+import { authOptions } from "../../auth/[...nextauth]/route"
+import { getServerSession } from "next-auth"
+import { EvaluationController } from '../../../controllers/evaluation.controller'
 
 //ดูรอบประเมิน
 export async function GET(req: Request) {
@@ -16,7 +16,7 @@ export async function GET(req: Request) {
 
     const { searchParams } = new URL(req.url)
     const status = searchParams.get('status')
-    const result = await EvalRoundController.listRounds(status)
+    const result = await EvaluationController.listRounds(status)
     return NextResponse.json({ ok: true, data: result }, { status: 200 })
   } catch (err) {
     console.error('List rounds error:', err)
@@ -37,7 +37,7 @@ export async function POST(req: Request) {
 
     console.log(currentRole)
 
-    const result = await EvalRoundController.createRound(
+    const result = await EvaluationController.createRound(
       round_name,
       start_date,
       end_date,

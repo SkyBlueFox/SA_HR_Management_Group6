@@ -1,6 +1,6 @@
 import { NextResponse } from 'next/server'
 import { getConnection } from '../lib/db'
-import { DepartmentModel } from '../models/department.model'
+import { DepartmentModel } from '../models/ิbkk/department.model'
 
 export const DepartmentController = {
   async createDepartment(name: string, lead_id: number | null) {

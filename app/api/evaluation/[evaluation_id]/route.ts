@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server'
-import { EvaluationController } from '../../../controllers/evalution.controller'
+import { EvaluationController } from '../../../controllers/evaluation.controller'
 
 export async function GET(_: Request, { params }: { params: { evaluation_id: string } }) {
   try {
