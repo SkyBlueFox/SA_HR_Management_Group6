@@ -35,33 +35,49 @@ export default function Page() {
   const [isReady, setIsReady] = useState(false)
   const [showGrades, setShowGrades] = useState(false)
 
+  const [roundStatus, setRoundStatus] = useState('')
+
+
   // โหลดข้อมูลพนักงานทั้งหมด
   async function load() {
-    try {
-      const res = await fetch('/api/evaluation?status=submitted', { cache: 'no-store' })
-      const data = await res.json()
-      if (data.ok) {
-        setRows(data.data || [])
+  try {
+    const res = await fetch('/api/evaluation', { cache: 'no-store' })
+    const data = await res.json()
+    if (!data.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ')
 
-        // ✅ ตรวจว่าคะแนนครบทุกช่องและไม่เป็น 0.0
-        const allValid = (data.data || []).every(r =>
-          r.subtotal_performance > 0 &&
-          r.subtotal_behavior > 0 &&
-          r.subtotal_attendance > 0
-        )
-         const filtered = data.data.filter(r =>
-          Number(r.subtotal_performance) > 0 &&
-          Number(r.subtotal_behavior) > 0 &&
-          Number(r.subtotal_attendance) > 0
-        )
+    // กรองเฉพาะใบที่ส่งแล้วแต่ยังไม่ approved
+    const latestRound = (data.data || []).filter(r =>
+      r.status === 'submitted' &&
+      r.round_status !== 'approved'
+    )
 
-        setRows(filtered)
-        setIsReady(allValid)
-      }
-    } catch (err) {
-      console.error('โหลดข้อมูลไม่สำเร็จ:', err)
+    if (!latestRound.length) {
+      setRows([])
+      alert('ไม่มีข้อมูลที่อยู่ในรอบที่เปิดอยู่')
+      return
     }
+
+    // กรองเฉพาะที่คะแนนครบทุกช่อง
+    const filtered = latestRound.filter(r =>
+      Number(r.subtotal_performance) > 0 &&
+      Number(r.subtotal_behavior) > 0 &&
+      Number(r.subtotal_attendance) > 0
+    )
+
+    if (!filtered.length) {
+      setRows([])
+      alert('ไม่มีข้อมูลที่คะแนนครบในรอบล่าสุด')
+      return
+    }
+
+    setRows(filtered)
+    setIsReady(filtered.length > 0)
+    setRoundStatus(filtered[0].round_status || '')
+
+  } catch (err) {
+    console.error('โหลดข้อมูลไม่สำเร็จ:', err)
   }
+}
 
   useEffect(() => { load() }, [])
 
@@ -147,10 +163,10 @@ export default function Page() {
         </div>
 
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
-          <button className="btn-ghost" onClick={simulate} disabled={loading || !isReady}>
+          <button className="btn-ghost" onClick={simulate} disabled={loading || !isReady || roundStatus === 'closed'}>
             {loading ? 'กำลังจำลอง...' : 'จำลองผล'}
           </button>
-          <button className="btn" onClick={finalize} disabled={loading || !isReady}>
+          <button className="btn" onClick={finalize} disabled={loading || !isReady || roundStatus === 'closed'}>
             {loading ? 'กำลังบันทึก...' : 'ยืนยันตัดเกรด'}
           </button>
         </div>
@@ -168,8 +184,10 @@ export default function Page() {
           <strong>พนักงาน</strong><strong>Subtotal</strong><strong>Total</strong><strong>Grade</strong>
         </div>
 
-        {rows.length === 0 ? (
-          <div className="pill"><div>ยังไม่มีข้อมูล</div></div>
+        {roundStatus === 'closed' ? (
+          <div className="muted" style={{ padding: 8 }}>
+            รอบประเมินถูกปิดแล้ว ไม่มีข้อมูลให้แสดง
+          </div>
         ) : (
           rows.map((r, i) => (
             <div key={i} className="pill" style={{ gridTemplateColumns:'2fr 1fr 1fr 1fr' }}>

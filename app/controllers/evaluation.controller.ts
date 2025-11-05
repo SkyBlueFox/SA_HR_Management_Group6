@@ -213,6 +213,21 @@ export const EvaluationController = {
     }
   },
 
+
+  async getScoreSummary(evaluation_id?: number) {
+    const conn = await getConnection()
+    const evalRepo = new EvaluationModel(conn)
+    try {
+      const data = await evalRepo.getScoreSummary(evaluation_id)
+      return { ok: true, data }
+    } catch (err: any) {
+      console.error('getScoreSummary error:', err)
+      return { ok: false, message: err.message }
+    } finally {
+      conn.release()
+    }
+  },
+
   /** =========================
    *  คำนวณคะแนนรวมใหม่
    *  ========================= */

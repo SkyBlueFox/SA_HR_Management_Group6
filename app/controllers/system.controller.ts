@@ -160,70 +160,81 @@ export const SystemController = {
   },
 
   async sendReports({ report_id, scope, expire_at }) {
-  const conn = await getConnection()
-  try {
-    await conn.beginTransaction()
+    const conn = await getConnection()
+    try {
+      await conn.beginTransaction()
 
-    // --- 1. ดึงข้อมูลอีเมล Lead + Employee จากรายงาน --- //
-    const [rows] = await conn.query<RowDataPacket[]>(`
-      SELECT 
-        e.evaluation_id,
-        u_emp.email AS emp_email,
-        u_lead.email AS lead_email
-      FROM Report r
-      JOIN Evaluation e ON r.evaluation_id = e.evaluation_id
-      JOIN Employee emp ON e.employee_id = emp.employee_id
-      JOIN Department d ON emp.department_id = d.department_id
-      JOIN Users u_emp ON emp.user_id = u_emp.user_id
-      JOIN Users u_lead ON d.lead_id = u_lead.user_id
-      WHERE r.report_id = ?
-    `, [report_id])
-
-    if (rows.length === 0)
-      throw new Error('Report not found or missing recipient data')
-
-    const emp_email = rows[0].emp_email
-    const lead_email = rows[0].lead_email
-    const recipients = [emp_email, lead_email]
-
-    // --- 2. บันทึก ShareGrant สำหรับทั้งคู่ --- //
-    for (const email of recipients) {
-      await conn.query(
-        `INSERT INTO ShareGrant (report_id, recipient, scope, expire_at)
-         VALUES (?, ?, ?, ?)`,
-        [report_id, email, scope || 'internal', expire_at || '2025-12-31']
-      )
-    }
-
-    // --- 3. บันทึก ReadReceipt สำหรับ HR/Lead --- //
-    await conn.query(
-      `INSERT INTO ReadReceipt (report_id, user_role)
-       VALUES (?, 'hr'), (?, 'lead')`,
-      [report_id, report_id]
-    )
-
-    // --- 4. ปิดรอบประเมิน --- //
-    await conn.query(`
-      UPDATE EvalRound 
-      SET status = 'closed' 
-      WHERE round_id = (
-        SELECT e.round_id 
-        FROM Evaluation e 
-        JOIN Report r ON r.evaluation_id = e.evaluation_id 
+      // --- 1. ดึงข้อมูลอีเมล Lead + Employee จากรายงาน --- //
+      const [rows] = await conn.query<RowDataPacket[]>(`
+        SELECT 
+          e.evaluation_id,
+          u_emp.email AS emp_email,
+          u_lead.email AS lead_email
+        FROM Report r
+        JOIN Evaluation e ON r.evaluation_id = e.evaluation_id
+        JOIN Employee emp ON e.employee_id = emp.employee_id
+        JOIN Department d ON emp.department_id = d.department_id
+        JOIN Users u_emp ON emp.user_id = u_emp.user_id
+        JOIN Users u_lead ON d.lead_id = u_lead.user_id
         WHERE r.report_id = ?
-        LIMIT 1
-      )
-    `, [report_id])
+      `, [report_id])
 
-    await conn.commit()
-    return { ok: true, status: 200, message: `Report sent to Lead & Employee` }
-  } catch (err: any) {
-    await conn.rollback()
-    return { ok: false, status: 500, message: err.message }
-  } finally {
-    conn.release()
-  }
-},
+      if (rows.length === 0)
+        throw new Error('Report not found or missing recipient data')
+
+      const emp_email = rows[0].emp_email
+      const lead_email = rows[0].lead_email
+      const recipients = [emp_email, lead_email]
+
+      // --- 2. บันทึก ShareGrant สำหรับทั้งคู่ --- //
+      for (const email of recipients) {
+        await conn.query(
+          `INSERT INTO ShareGrant (report_id, recipient, scope, expire_at)
+          VALUES (?, ?, ?, ?)`,
+          [report_id, email, scope || 'internal', expire_at || '2025-12-31']
+        )
+      }
+
+      // --- 3. บันทึก ReadReceipt สำหรับ HR/Lead --- //
+      await conn.query(
+        `INSERT INTO ReadReceipt (report_id, user_role)
+        VALUES (?, 'hr'), (?, 'lead')`,
+        [report_id, report_id]
+      )
+
+      // --- 4. ปิดรอบประเมิน --- //
+      await conn.query(`
+        UPDATE EvalRound 
+        SET status = 'closed' 
+        WHERE round_id = (
+          SELECT e.round_id 
+          FROM Evaluation e 
+          JOIN Report r ON r.evaluation_id = e.evaluation_id 
+          WHERE r.report_id = ?
+          LIMIT 1
+        )
+      `, [report_id])
+
+      // --- 5. อัปเดตสถานะ Evaluation เป็น approved --- //
+      await conn.query(`
+        UPDATE Evaluation 
+        SET status = 'approved'
+        WHERE evaluation_id = (
+          SELECT evaluation_id FROM Report WHERE report_id = ?
+        )
+      `, [report_id])
+
+      await conn.commit()
+      return { ok: true, status: 200, message: `Report sent & evaluation approved` }
+
+    } catch (err: any) {
+      await conn.rollback()
+      return { ok: false, status: 500, message: err.message }
+    } finally {
+      conn.release()
+    }
+  },
+
 
 
   /* ============================

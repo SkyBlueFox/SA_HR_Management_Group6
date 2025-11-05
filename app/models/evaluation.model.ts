@@ -32,6 +32,7 @@ export class EvaluationModel {
         e.subtotal_attendance,
         e.result_candidate,
         r.round_name,
+        r.status AS round_status,
         r.start_date,
         r.end_date,
         gs.schema_name,
@@ -126,6 +127,32 @@ export class EvaluationModel {
       }
     }
   }
+
+  async getScoreSummary(evaluation_id?: number) {
+    let sql = `
+      SELECT 
+        e.evaluation_id,
+        u.name AS employee_name,
+        SUM(CASE WHEN gi.item_name LIKE '%Performance%' THEN es.score_value ELSE 0 END) AS performance,
+        SUM(CASE WHEN gi.item_name LIKE '%Behavior%' THEN es.score_value ELSE 0 END) AS behavior,
+        SUM(CASE WHEN gi.item_name LIKE '%Attendance%' THEN es.score_value ELSE 0 END) AS attendance
+      FROM Evaluation e
+      JOIN Users u ON e.employee_id = u.user_id
+      JOIN EvaluationScore es ON e.evaluation_id = es.evaluation_id
+      JOIN GradeItem gi ON es.item_id = gi.item_id
+    `
+    const params: any[] = []
+    if (evaluation_id) {
+      sql += ` WHERE e.evaluation_id = ?`
+      params.push(evaluation_id)
+    }
+    sql += ` GROUP BY e.evaluation_id`
+
+    const [rows] = await this.conn.query<RowDataPacket[]>(sql, params)
+    return evaluation_id ? rows[0] ?? null : rows
+  }
+
+
 
 
   async recalcAll(round_id?: number) {

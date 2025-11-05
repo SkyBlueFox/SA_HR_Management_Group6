@@ -44,6 +44,9 @@ export default function Page() {
   const [rows, setRows] = useState([])
   const [loading, setLoading] = useState(false)
 
+  const [roundStatus, setRoundStatus] = useState('')
+
+
   // โหลดเฉพาะพนักงานที่ status = "submitted"
   async function load() {
     try {
@@ -52,6 +55,11 @@ export default function Page() {
       if (data.ok) {
       const submittedOnly = data.data.filter(r => r.status === 'submitted')
       setRows(submittedOnly)
+
+      if (data.data?.length) {
+        const latest = [...data.data].sort((a,b)=> new Date(b.end_date)-new Date(a.end_date))[0]
+        setRoundStatus(latest.round_status)
+      }
     }
     } catch (err) {
       console.error('โหลดข้อมูลไม่สำเร็จ:', err)
@@ -62,58 +70,38 @@ export default function Page() {
 
 
 
-  // function validate() {
-  //   const incomplete = rows.filter(r =>
-  //     r.subtotal_performance == null || r.subtotal_behavior == null
-  //   )
-  //   if (incomplete.length > 0) {
-  //     alert(`พบข้อมูลไม่ครบของ ${incomplete.length} คน เช่น ${incomplete[0].employee_name}`)
-  //     setRows(prev =>
-  //       [...incomplete, ...prev.filter(p => !incomplete.includes(p))]
-  //     )
-  //   } else {
-  //     alert('คะแนนครบทุกคนแล้ว')
-  //   }
-  // }
+async function validate() {
+  try {
+    const res = await fetch('/api/evaluation/scores', { cache: 'no-store' })
+    const data = await res.json()
+    if (!data.ok || !data.data?.length) {
+      alert('ยังไม่มีข้อมูลพนักงานให้ตรวจสอบ')
+      setIsComplete(false)
+      return
+    }
 
+    const rows = data.data
+    const incomplete = rows.filter(r =>
+      r.performance == null || r.behavior == null || r.attendance == null ||
+      r.performance <= 0 || r.behavior <= 0 || r.attendance <= 0
+    )
 
-function validate() {
-  if (rows.length === 0) {
-    alert('ยังไม่มีข้อมูลพนักงานให้ตรวจสอบ')
-    setIsComplete(false)
-    return
+    if (incomplete.length > 0) {
+      alert(`พบข้อมูลไม่ครบของ ${incomplete.length} คน เช่น ${incomplete[0].employee_name}`)
+      setIsComplete(false)
+    } else {
+      alert('คะแนนครบทุกคนแล้ว')
+      setIsComplete(true)
+    }
+  } catch (err) {
+    console.error('validate error:', err)
+    alert('โหลดข้อมูลไม่สำเร็จ')
   }
-
-  const incomplete = rows.filter(r =>
-    r.subtotal_performance == null || r.subtotal_behavior == null || r.subtotal_attendance == null ||
-    r.subtotal_performance <= 0 || r.subtotal_behavior <= 0 || r.subtotal_attendance <= 0
-  )
-
-  if (incomplete.length > 0) {
-    alert(`พบข้อมูลไม่ครบของ ${incomplete.length} คน เช่น ${incomplete[0].employee_name}`)
-    setIsComplete(false)
-    return
-  }
-
-  alert('คะแนนครบทุกคนแล้ว')
-  setIsComplete(true)
 }
 
+
   // 1) คำนวณรวมคะแนนทั้งหมด
-  // async function calc() {
-  //   setLoading(true)
-  //   try {
-  //     const res = await fetch('/api/evaluation/recalculate', { method: 'POST' })
-  //     const data = await res.json()
-  //     if (!data.ok) throw new Error(data.message || 'ไม่สำเร็จ')
-  //     alert('คำนวณคะแนนรวมสำเร็จ')
-  //     await load() // โหลดใหม่หลังคำนวณ
-  //   } catch (err) {
-  //     alert('เกิดข้อผิดพลาด: ' + err.message)
-  //   } finally {
-  //     setLoading(false)
-  //   }
-  // }
+
 
   const [showScores, setShowScores] = useState(false)
   const [showResults, setShowResults] = useState(false)
@@ -158,19 +146,24 @@ function validate() {
        <button
           className="btn"
           onClick={calc}
-          disabled={loading || !isComplete}
+          disabled={loading || !isComplete || roundStatus === 'closed'}
         >
           {loading ? 'กำลังคำนวณ...' : 'คำนวณคะแนนรวม'}
         </button>
-        <button className="btn-ghost" onClick={validate}>ตรวจความครบ</button>
+        <button className="btn-ghost" onClick={validate || roundStatus === 'closed' }>ตรวจความครบ</button>
 
         <button
           className="btn"
           onClick={summarize}
-          disabled={!isComplete}
+          disabled={!isComplete || roundStatus === 'closed'}
         >
           สรุปผล
         </button>
+        {roundStatus === 'closed' && (
+          <p className="muted" style={{ color: '#dc2626', marginTop: 8 }}>
+            รอบการประเมินนี้ถูกปิดแล้ว ไม่สามารถคำนวณหรือสรุปผลได้
+          </p>
+        )}
 
 
       </div>
