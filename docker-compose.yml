@@ -2,37 +2,31 @@ version: "3.9"
 
 services:
   db:
-    image: mysql:latest
+    image: mysql:8
     container_name: mysql_db
     environment:
-      MYSQL_ROOT_PASSWORD: root1234
-      MYSQL_DATABASE: hrmsystem
+      - MYSQL_ROOT_PASSWORD=root1234
+      - MYSQL_DATABASE=hrmsystem
+      - MYSQL_USER=dmuser
+      - MYSQL_PASSWORD=1234
     ports:
       - "3306:3306"
     volumes:
       - db_data:/var/lib/mysql
-    networks:
-      - my_network
 
   phpmyadmin:
     image: phpmyadmin/phpmyadmin:latest
     container_name: phpmyadmin
     environment:
-      PMA_HOST: db
-      PMA_PORT: 3306
-      PMA_USER: dmuser
-      PMA_PASSWORD: 1234
+      - PMA_HOST=db
+      - PMA_PORT=3306
+      - PMA_USER=dmuser
+      - PMA_PASSWORD=1234
     ports:
       - "8080:80"
     depends_on:
       - db
-    networks:
-      - my_network
-
-networks:
-  my_network:
-    driver: bridge
 
 volumes:
   db_data:
-    driver: local
+

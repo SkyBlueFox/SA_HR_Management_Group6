@@ -48,14 +48,15 @@ CREATE TABLE Employee (
 
 
 CREATE TABLE AuditLog (
-	audit_id INT AUTO_INCREMENT PRIMARY KEY,
-	entity VARCHAR(50) NULL,
-	action VARCHAR(50) NULL,
-	actor VARCHAR(20) NULL,
-	changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-	updated_id INT NOT NULL,
-	FOREIGN KEY (updated_id) REFERENCES Users(user_id)
-
+  audit_id INT AUTO_INCREMENT PRIMARY KEY,
+  entity VARCHAR(50) NOT NULL,           
+  action VARCHAR(50) NOT NULL,         
+  actor VARCHAR(50) NOT NULL,           
+  before_state JSON NULL,                
+  after_state JSON NULL,                  
+  changed_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+  updated_id INT NOT NULL,               
+  FOREIGN KEY (updated_id) REFERENCES Users(user_id)
 );
 
 CREATE TABLE TerminationRecord (
@@ -74,6 +75,10 @@ CREATE TABLE EvalRound (
   round_name      VARCHAR(100) NOT NULL,
   start_date      DATE NOT NULL,
   end_date        DATE NOT NULL,
+  deadline DATE NOT NULL,
+  grace INT NOT NULL DEFAULT 0 CHECK (grace >= 0),
+  grading_mode ENUM('fixed', 'curve') NOT NULL DEFAULT 'fixed',
+  params JSON DEFAULT NULL,
   description     VARCHAR(255) NULL,
   status          ENUM('draft','active','closed') NOT NULL DEFAULT 'draft',
   created_at      TIMESTAMP DEFAULT CURRENT_TIMESTAMP
@@ -114,12 +119,11 @@ CREATE TABLE Evaluation (
   total_score          DECIMAL(5,2) NULL,
   grade                VARCHAR(20) NULL,
   comment              TEXT NULL,
-  status               ENUM('draft','submitted','approved') NOT NULL DEFAULT 'draft',
+ status ENUM('draft','submitted','calculated','graded','approved') DEFAULT 'draft';
   result_candidate     ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
   validation_status    ENUM('pass','fail','pending') NOT NULL DEFAULT 'pending',
   created_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
   updated_at           TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-  validated_at         TIMESTAMP NULL DEFAULT NULL,
   FOREIGN KEY (employee_id) REFERENCES Employee(employee_id)
     ON DELETE CASCADE
     ON UPDATE CASCADE,
