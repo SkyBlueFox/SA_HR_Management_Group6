@@ -48,6 +48,11 @@ export default function Page(){
       return alert('กรอกข้อมูลให้ครบ')
     }
 
+    const duplicate = round.some(r => r.round_name.trim().toLowerCase() === round_name.trim().toLowerCase())
+    if (duplicate) {
+      return alert('ชื่อรอบนี้มีอยู่แล้ว')
+    }
+
     try {
       const res = await fetch('/api/evaluation/rounds', {
         method: 'POST',

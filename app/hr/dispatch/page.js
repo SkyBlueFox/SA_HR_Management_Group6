@@ -118,7 +118,7 @@ export default function Page() {
           </label>
 
           
-          <input
+          {/* <input
             className="input"
             type="number"
             value={maxScore}
@@ -126,7 +126,18 @@ export default function Page() {
             style={{ width: '100%' }}
             min={1}
             step={0.5}
+          /> */}
+
+          <input
+            className="input"
+            type="number"
+            value={maxScore}
+            disabled
+            style={{ width: '100%' }}
+            min={1}
+            step={0.5}
           />
+
         </div>
 
         <p className="help">ตรวจซ้ำในรอบเดียวกันก่อนสร้าง</p>

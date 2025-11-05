@@ -56,10 +56,17 @@ export default function Page() {
       const submittedOnly = data.data.filter(r => r.status === 'submitted')
       setRows(submittedOnly)
 
-      if (data.data?.length) {
-        const latest = [...data.data].sort((a,b)=> new Date(b.end_date)-new Date(a.end_date))[0]
-        setRoundStatus(latest.round_status)
-      }
+      // if (data.data?.length) {
+      //   const latest = [...data.data].sort((a,b)=> new Date(b.end_date)-new Date(a.end_date))[0]
+      //   setRoundStatus(latest.round_status)
+      // }
+
+      if (data.ok && data.data?.length) {
+      const active = data.data.find(r => r.round_status)   // หาค่ารอบที่มี status
+      setRoundStatus(active?.round_status || '')
+      const submittedOnly = data.data.filter(r => r.status === 'submitted')
+      setRows(submittedOnly)
+    }
     }
     } catch (err) {
       console.error('โหลดข้อมูลไม่สำเร็จ:', err)
@@ -150,7 +157,15 @@ async function validate() {
         >
           {loading ? 'กำลังคำนวณ...' : 'คำนวณคะแนนรวม'}
         </button>
-        <button className="btn-ghost" onClick={validate || roundStatus === 'closed' }>ตรวจความครบ</button>
+        {/* <button className="btn-ghost" onClick={validate || roundStatus === 'closed' }>ตรวจความครบ</button> */}
+        <button
+          className="btn-ghost"
+          onClick={validate}
+          disabled={roundStatus === 'closed'}
+        >
+          ตรวจความครบ
+        </button>
+
 
         <button
           className="btn"

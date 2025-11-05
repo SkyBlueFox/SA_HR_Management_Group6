@@ -83,51 +83,57 @@ export default function Page() {
 
   // จำลองผลตัดเกรด
   async function simulate() {
-    if (!isReady) return alert('คะแนนพนักงานยังไม่ครบทุกคน')
-    setLoading(true)
-    try {
-      const scores = rows.map(r => ({
-        ...r,
-        total_score:
-          (Number(r.subtotal_performance) +
-           Number(r.subtotal_behavior) +
-           Number(r.subtotal_attendance)) / 3
-      }))
+  if (!isReady) return alert('คะแนนพนักงานยังไม่ครบทุกคน')
+  setLoading(true)
+  try {
+    const scores = rows.map(r => {
+      const perf = Number(r.subtotal_performance) || 0
+      const behv = Number(r.subtotal_behavior) || 0
+      const att  = Number(r.subtotal_attendance) || 0
+      const total = perf + behv + att
 
-      let simulated = []
-      if (mode === 'fixed') {
-        simulated = scores.map(r => {
-          const s = r.total_score
-          let grade = 'F'
-          if (s >= 4.5) grade = 'A'
-          else if (s >= 4.0) grade = 'B'
-          else if (s >= 3.0) grade = 'C'
-          else if (s >= 2.0) grade = 'D'
-          return { ...r, grade }
-        })
-      } else {
-        const sorted = [...scores].sort((a, b) => b.total_score - a.total_score)
-        const n = sorted.length
-        simulated = sorted.map((r, i) => {
-          const rank = (i + 1) / n
-          let grade = 'F'
-          if (rank <= 0.1) grade = 'A'
-          else if (rank <= 0.3) grade = 'B'
-          else if (rank <= 0.6) grade = 'C'
-          else if (rank <= 0.9) grade = 'D'
-          return { ...r, grade }
-        })
-      }
+      // จำกัดคะแนนไม่เกิน 5
+      const total_score = Number(Math.min(total, 5).toFixed(2))
 
-      setRows(simulated)
-      setShowGrades(true)
-      alert(`จำลองผลแบบ ${mode === 'fixed' ? 'Fixed' : 'Curve'} สำเร็จ`)
-    } catch (err) {
-      alert('เกิดข้อผิดพลาด: ' + err.message)
-    } finally {
-      setLoading(false)
+
+      return { ...r, total_score }
+    })
+
+    let simulated = []
+    if (mode === 'fixed') {
+      simulated = scores.map(r => {
+        const s = r.total_score
+        let grade = 'F'
+        if (s >= 4.5) grade = 'A'
+        else if (s >= 4.0) grade = 'B'
+        else if (s >= 3.0) grade = 'C'
+        else if (s >= 2.0) grade = 'D'
+        return { ...r, grade }
+      })
+    } else {
+      const sorted = [...scores].sort((a, b) => b.total_score - a.total_score)
+      const n = sorted.length
+      simulated = sorted.map((r, i) => {
+        const rank = (i + 1) / n
+        let grade = 'F'
+        if (rank <= 0.1) grade = 'A'
+        else if (rank <= 0.3) grade = 'B'
+        else if (rank <= 0.6) grade = 'C'
+        else if (rank <= 0.9) grade = 'D'
+        return { ...r, grade }
+      })
     }
+
+    setRows(simulated)
+    setShowGrades(true)
+    alert(`จำลองผลแบบ ${mode === 'fixed' ? 'Fixed' : 'Curve'} สำเร็จ`)
+  } catch (err) {
+    alert('เกิดข้อผิดพลาด: ' + err.message)
+  } finally {
+    setLoading(false)
   }
+}
+
 
   // ยืนยันตัดเกรดจริง
   async function finalize() {
@@ -195,7 +201,7 @@ export default function Page() {
               <div>
                 Perf {r.subtotal_performance ?? 0} • Beh {r.subtotal_behavior ?? 0} • Att {r.subtotal_attendance ?? 0}
               </div>
-              <div>{((Number(r.subtotal_performance) + Number(r.subtotal_behavior) + Number(r.subtotal_attendance)) / 3).toFixed(2)}</div>
+              <div>{((Number(r.subtotal_performance) + Number(r.subtotal_behavior) + Number(r.subtotal_attendance))).toFixed(2)}</div>
               <div>{showGrades ? (r.grade ?? '-') : '-'}</div>
             </div>
           ))

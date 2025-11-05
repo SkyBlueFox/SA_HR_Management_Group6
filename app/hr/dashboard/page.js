@@ -66,7 +66,7 @@ export default function Page(){
 
   return (
     <div>
-      <KpiCards cards={cards} />
+      {/* <KpiCards cards={cards} /> */}
       <div className="table-card">
         <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr',gap:12,marginBottom:8,color:'#64748B'}}>
           <strong>พนักงาน</strong><strong>รอบ</strong><strong>กำหนด</strong><strong>สถานะ</strong><strong>ผู้รับผิดชอบ</strong>

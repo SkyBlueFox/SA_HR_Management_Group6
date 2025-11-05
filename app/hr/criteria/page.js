@@ -218,7 +218,8 @@ export default function Page() {
             className="pill"
             style={{ gridTemplateColumns: '2fr 1fr' }}
           >
-            <input className="input" readOnly value={r.name} />
+            {/* <input className="input" readOnly value={r.name} /> */}
+            <span className="input">{r.name}</span>
             <input
               className="input"
               type="number"
