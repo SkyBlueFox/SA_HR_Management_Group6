@@ -99,29 +99,31 @@ export class EvaluationModel {
         [s.score_value ?? null, evaluation_id, s.item_id]
       )
 
-      // ตรวจสอบว่าคะแนนช่องไหนถูกกรอกแล้วบ้าง
-      if (s.item_name?.toLowerCase().includes('performance') && s.score_value != null)
-        hasPerf = true
-      if (s.item_name?.toLowerCase().includes('behavior') && s.score_value != null)
-        hasBeh = true
-      if (s.item_name?.toLowerCase().includes('attendance') && s.score_value != null)
-        hasAtt = true
-    }
+       // ตรวจสอบคะแนน
+      const [rows] = await this.conn.query<RowDataPacket[]>(
+        `SELECT item_id, score_value 
+        FROM EvaluationScore 
+        WHERE evaluation_id=?`,
+        [evaluation_id]
+      );
 
-    if (hasPerf && hasBeh && hasAtt) {
-      await this.conn.query(
-        `UPDATE Evaluation 
-        SET status='submitted', updated_at=CURRENT_TIMESTAMP 
-        WHERE evaluation_id=?`,
-        [evaluation_id]
-      )
-    } else {
-      await this.conn.query(
-        `UPDATE Evaluation 
-        SET updated_at=CURRENT_TIMESTAMP 
-        WHERE evaluation_id=?`,
-        [evaluation_id]
-      )
+      const allFilled = rows.every(r => r.score_value != null && r.score_value > 0);
+
+      if (allFilled) {
+        await this.conn.query(
+          `UPDATE Evaluation 
+          SET status='submitted', updated_at=CURRENT_TIMESTAMP 
+          WHERE evaluation_id=?`,
+          [evaluation_id]
+        );
+      } else {
+        await this.conn.query(
+          `UPDATE Evaluation 
+          SET updated_at=CURRENT_TIMESTAMP 
+          WHERE evaluation_id=?`,
+          [evaluation_id]
+        );
+      }
     }
   }
 
