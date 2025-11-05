@@ -7,6 +7,50 @@ import type { UserRow } from '../types/user.types'
 export class UserModel extends BaseModel<UserRow> {
   constructor(conn: PoolConnection) { super(conn) }
 
+
+  async findAll({ role, departmentId, page = 1, limit = 50 }) {
+    let sql = `
+      SELECT
+        u.user_id,
+        u.name AS user_name,
+        u.email,
+        u.role,
+        e.employee_id,
+        e.emp_number,
+        e.position,
+        e.phone,
+        e.status,
+        d.department_id,
+        d.department_name,
+        ld.name AS lead_name
+      FROM Users u
+      LEFT JOIN Employee e ON e.user_id = u.user_id
+      LEFT JOIN Department d ON e.department_id = d.department_id
+      LEFT JOIN Users ld ON d.lead_id = ld.user_id
+      WHERE 1=1
+    `
+    const params: any[] = []
+
+    if (role) {
+      sql += ' AND u.role = ?'
+      params.push(role)
+    }
+
+    if (departmentId) {
+      sql += ' AND d.department_id = ?'
+      params.push(departmentId)
+    }
+
+    sql += ' ORDER BY u.user_id DESC LIMIT ? OFFSET ?'
+    params.push(limit, (page - 1) * limit)
+
+    const [rows] = await this.conn.query(sql, params)
+    return rows
+  }
+
+
+
+
   async findByEmail(email: string) {
     const rows = await this.q<UserRow[]>(`SELECT * FROM Users WHERE email = ? LIMIT 1`, [email])
     return rows[0] ?? null
@@ -44,34 +88,34 @@ export class UserModel extends BaseModel<UserRow> {
     return { user_id: userId, name, email, role }
   }
 
-  async listUsers(roleFilter?: string, departmentId?: number) {
-    let sql = `
-      SELECT
-        u.user_id,
-        u.name AS user_name,
-        u.email,
-        u.role,
-        e.employee_id,
-        e.emp_number,
-        e.position,
-        e.phone,
-        e.status,
-        d.department_id,
-        d.department_name,
-        ld.name AS lead_name
-      FROM Users u
-      LEFT JOIN Employee e ON e.user_id = u.user_id
-      LEFT JOIN Department d ON e.department_id = d.department_id
-      LEFT JOIN Users ld ON d.lead_id = ld.user_id
-      WHERE 1=1
-    `
-    const params: any[] = []
-    if (roleFilter) { sql += ` AND u.role = ?`; params.push(roleFilter.toLowerCase()) }
-    if (departmentId) { sql += ` AND d.department_id = ?`; params.push(departmentId) }
+  // async listUsers(roleFilter?: string, departmentId?: number) {
+  //   let sql = `
+  //     SELECT
+  //       u.user_id,
+  //       u.name AS user_name,
+  //       u.email,
+  //       u.role,
+  //       e.employee_id,
+  //       e.emp_number,
+  //       e.position,
+  //       e.phone,
+  //       e.status,
+  //       d.department_id,
+  //       d.department_name,
+  //       ld.name AS lead_name
+  //     FROM Users u
+  //     LEFT JOIN Employee e ON e.user_id = u.user_id
+  //     LEFT JOIN Department d ON e.department_id = d.department_id
+  //     LEFT JOIN Users ld ON d.lead_id = ld.user_id
+  //     WHERE 1=1
+  //   `
+  //   const params: any[] = []
+  //   if (roleFilter) { sql += ` AND u.role = ?`; params.push(roleFilter.toLowerCase()) }
+  //   if (departmentId) { sql += ` AND d.department_id = ?`; params.push(departmentId) }
 
-    sql += ` ORDER BY u.user_id`
-    return await this.q<UserRow[]>(sql, params)
-  }
+  //   sql += ` ORDER BY u.user_id`
+  //   return await this.q<UserRow[]>(sql, params)
+  // }
 
   async getUserWithDetails(userId: number) {
     const rows = await this.q<UserRow[]>(`

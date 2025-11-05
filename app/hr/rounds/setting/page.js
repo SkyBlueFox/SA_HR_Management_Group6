@@ -1,121 +1,159 @@
 'use client'
 import { useState, useEffect } from 'react'
+import { useSearchParams, useRouter } from 'next/navigation'
+import { addNotification } from '../../../services/notification.service'
+
 
 export default function Page() {
-  const [rounds, setRounds] = useState([])
-  const [selectedRound, setSelectedRound] = useState('')
+  const params = useSearchParams()
+  const router = useRouter()
+
+  const round_name = params.get('round_name')
+  const start_date = params.get('start_date')
+  const end_date = params.get('end_date')
+  const description = params.get('description')
+  const miniDate = params.get('mini_date')
+
   const [config, setConfig] = useState({
-    start_date: '',
-    end_date: '',
-    freeze_date: '',
     deadline: '',
-    weights: { performance: 40, behavior: 40, attendance: 20 },
+    grace: 0,
+    grading_mode: 'fixed',
     grade_cut: { A: 4.5, B: 4.0, C: 3.0, D: 2.0 },
-    frozen: false,
+    frozen: false
   })
 
-  // mock load rounds
   useEffect(() => {
-    const mock = [
-      { id: 1, name: 'Mid-year 2025' },
-      { id: 2, name: 'Year-end 2024' }
-    ]
-    setRounds(mock)
-    setSelectedRound(mock[0].id)
-  }, [])
-
-  function updateWeight(k, v) {
-    setConfig(s => ({ ...s, weights: { ...s.weights, [k]: Number(v) } }))
-  }
+    if (!round_name) router.replace('/hr/rounds')
+  }, [round_name, router])
 
   function updateGradeCut(k, v) {
     setConfig(s => ({ ...s, grade_cut: { ...s.grade_cut, [k]: Number(v) } }))
   }
 
-  function toggleFreeze() {
-    setConfig(s => ({ ...s, frozen: !s.frozen }))
-  }
+  async function save() {
+    if (!config.deadline) return alert('กรุณากำหนด Deadline ก่อน')
+    if (config.grace < 0) return alert('Grace Period ต้องเป็นเลขบวกเท่านั้น')
 
-  function saveConfig() {
-    alert('บันทึกการตั้งค่าเรียบร้อย (mock)')
-    // ต่อ API: POST /api/evaluation/rounds/config
+    for (const [k, v] of Object.entries(config.grade_cut)) {
+      if (v < 0) return alert(`เกณฑ์ตัดเกรด ${k} ต้องเป็นเลขบวกเท่านั้น`)
+    }
+
+    const body = {
+      round_name,
+      start_date,
+      end_date,
+      description,
+      deadline: config.deadline,
+      grace: config.grace,
+      grading_mode: config.grading_mode,
+      params: JSON.stringify({
+        grade_cut: config.grade_cut,
+        mini_schedule: miniDate ? [miniDate] : [],
+      }),
+      status: 'draft',
+    }
+
+    try {
+      const res = await fetch('/api/evaluation/rounds', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(body),
+      })
+      const data = await res.json()
+      if (!data.ok) return alert('บันทึกล้มเหลว')
+
+      try {
+        await addNotification({
+          round_id: data.round_id,
+          recipients: 'lead,employee',
+          event: 'round_start',
+          channel: 'system',
+        })
+      } catch (err) {
+        console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
+      }
+
+      alert('สร้างรอบและบันทึกการตั้งค่าเรียบร้อย')
+      router.push('/hr/rounds')
+    } catch (err) {
+      console.error('Save error:', err)
+      alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')
+    }
   }
 
   return (
     <main className="content" style={{ maxWidth: 960, margin: '0 auto' }}>
-      <h2 style={{ color: '#0f2f75' }}>Configure Round Window & Grade Scheme</h2>
+      <h2 style={{ color: '#0f2f75' }}>ตั้งค่ารอบประเมินใหม่</h2>
 
-      {/* เลือกรอบ */}
-      <div style={{ marginTop: 12, marginBottom: 20 }}>
-        <label style={{ fontWeight: 600, marginRight: 8 }}>Evaluation Round:</label>
+      <section className="section" style={{ background: '#f9fafb' }}>
+        <h3>📘 ข้อมูลรอบ</h3>
+        <div className="settings-grid">
+          <label>ชื่อรอบ</label>
+          <input className="input" value={round_name || ''} readOnly />
+          <label>เริ่ม</label>
+          <input type="date" className="input" value={start_date || ''} readOnly />
+          <label>สิ้นสุด</label>
+          <input type="date" className="input" value={end_date || ''} readOnly />
+          <label>คำอธิบาย</label>
+          <input className="input" value={description || ''} readOnly />
+        </div>
+      </section>
+
+      <section className="section" style={{ background: '#fff' }}>
+        <h3>📅 กำหนดเวลา</h3>
+        <div className="settings-grid">
+          <label>Deadline</label>
+          <input
+            type="date"
+            className="input"
+            value={config.deadline}
+            onChange={e => setConfig(s => ({ ...s, deadline: e.target.value }))}
+          />
+          <label>Grace Period (วัน)</label>
+          <input
+            type="number"
+            className="input"
+            min="0"  
+            value={config.grace}
+            onChange={e => setConfig(s => ({ ...s,  grace: Number(e.target.value) }))}
+          />
+        </div>
+      </section>
+
+      <section className="section" style={{ background: '#f9fafb' }}>
+        <h3>🎓 โหมดการตัดเกรด</h3>
         <select
           className="input"
-          value={selectedRound}
-          onChange={e => setSelectedRound(e.target.value)}
-          style={{ minWidth: 200 }}
+          value={config.grading_mode}
+          onChange={e => setConfig(s => ({ ...s, grading_mode: e.target.value }))}
         >
-          {rounds.map(r => (
-            <option key={r.id} value={r.id}>{r.name}</option>
-          ))}
+          <option value="fixed">Fixed</option>
+          <option value="curve">Curve</option>
+
         </select>
-      </div>
-
-      {/* ตั้งค่าเวลา */}
-      <section className="section" style={{ background: '#f9fafb' }}>
-        <h3>📅 Round Window</h3>
-        <div className="settings-grid">
-          <label>Start Date</label>
-          <input type="date" className="input" value={config.start_date} onChange={e => setConfig(s => ({ ...s, start_date: e.target.value }))} />
-          <label>End Date</label>
-          <input type="date" className="input" value={config.end_date} onChange={e => setConfig(s => ({ ...s, end_date: e.target.value }))} />
-          <label>Freeze Date</label>
-          <input type="date" className="input" value={config.freeze_date} onChange={e => setConfig(s => ({ ...s, freeze_date: e.target.value }))} />
-          <label>Final Deadline</label>
-          <input type="date" className="input" value={config.deadline} onChange={e => setConfig(s => ({ ...s, deadline: e.target.value }))} />
-        </div>
       </section>
 
-      {/* น้ำหนักคะแนน */}
       <section className="section" style={{ background: '#fff' }}>
-        <h3>⚖️ Weight Distribution</h3>
+        <h3>🎯 เกณฑ์ตัดเกรด</h3>
         <div className="settings-grid">
-          <label>Performance (%)</label>
-          <input type="number" className="input" value={config.weights.performance} onChange={e => updateWeight('performance', e.target.value)} />
-          <label>Behavior (%)</label>
-          <input type="number" className="input" value={config.weights.behavior} onChange={e => updateWeight('behavior', e.target.value)} />
-          <label>Attendance (%)</label>
-          <input type="number" className="input" value={config.weights.attendance} onChange={e => updateWeight('attendance', e.target.value)} />
+          {Object.keys(config.grade_cut).map(k => (
+            <div key={k} style={{ display: 'contents' }}>
+              <label>{k} ≥</label>
+              <input
+                type="number"
+                className="input"
+                min="0"  
+                value={config.grade_cut[k]}
+                onChange={e => updateGradeCut(k, Number(e.target.value))}
+              />
+            </div>
+          ))}
         </div>
       </section>
 
-      {/* เกณฑ์ตัดเกรด */}
-      <section className="section" style={{ background: '#f9fafb' }}>
-        <h3>🎯 Grade Cut Scheme</h3>
-        <div className="settings-grid">
-          <label>A ≥</label>
-          <input type="number" className="input" value={config.grade_cut.A} onChange={e => updateGradeCut('A', e.target.value)} />
-          <label>B ≥</label>
-          <input type="number" className="input" value={config.grade_cut.B} onChange={e => updateGradeCut('B', e.target.value)} />
-          <label>C ≥</label>
-          <input type="number" className="input" value={config.grade_cut.C} onChange={e => updateGradeCut('C', e.target.value)} />
-          <label>D ≥</label>
-          <input type="number" className="input" value={config.grade_cut.D} onChange={e => updateGradeCut('D', e.target.value)} />
-        </div>
-      </section>
-
-      {/* ปุ่มควบคุม */}
-      <div style={{ display: 'flex', gap: 12, marginTop: 20 }}>
-        <button className="btn" onClick={saveConfig}>💾 Save Configuration</button>
-        <button className="btn-ghost" onClick={toggleFreeze}>
-          {config.frozen ? 'Unfreeze Round' : 'Freeze Round'}
-        </button>
-      </div>
-
-      {config.frozen && (
-        <p className="muted" style={{ marginTop: 8, color: '#dc2626' }}>
-          รอบนี้ถูกล็อกไว้แล้ว — ไม่สามารถแก้ไขได้จนกว่าจะ unfreeze
-        </p>
-      )}
+      <button className="btn" onClick={save} style={{ marginTop: 20 }}>
+        บันทึกและสร้างรอบ
+      </button>
     </main>
   )
 }

@@ -128,62 +128,76 @@ export class EvaluationModel {
     }
   }
 
-  async getScoreSummary(evaluation_id?: number) {
-    let sql = `
-      SELECT 
-        e.evaluation_id,
-        u.name AS employee_name,
-        SUM(CASE WHEN gi.item_name LIKE '%Performance%' THEN es.score_value ELSE 0 END) AS performance,
-        SUM(CASE WHEN gi.item_name LIKE '%Behavior%' THEN es.score_value ELSE 0 END) AS behavior,
-        SUM(CASE WHEN gi.item_name LIKE '%Attendance%' THEN es.score_value ELSE 0 END) AS attendance
-      FROM Evaluation e
-      JOIN Users u ON e.employee_id = u.user_id
-      JOIN EvaluationScore es ON e.evaluation_id = es.evaluation_id
-      JOIN GradeItem gi ON es.item_id = gi.item_id
+ async getScoreSummary(evaluation_id?: number) {
+  let sql = `
+    SELECT 
+      e.evaluation_id,
+      u.name AS employee_name,
+      d.department_id,
+      d.department_name,
+      SUM(CASE WHEN gi.item_name LIKE '%Performance%' THEN es.score_value ELSE 0 END) AS performance,
+      SUM(CASE WHEN gi.item_name LIKE '%Behavior%' THEN es.score_value ELSE 0 END) AS behavior,
+      SUM(CASE WHEN gi.item_name LIKE '%Attendance%' THEN es.score_value ELSE 0 END) AS attendance
+    FROM Evaluation e
+    JOIN Users u ON e.employee_id = u.user_id
+    JOIN Employee emp ON emp.user_id = u.user_id
+    JOIN Department d ON emp.department_id = d.department_id
+    JOIN EvaluationScore es ON e.evaluation_id = es.evaluation_id
+    JOIN GradeItem gi ON es.item_id = gi.item_id
+  `
+  const params: any[] = []
+  if (evaluation_id) {
+    sql += ` WHERE e.evaluation_id = ?`
+    params.push(evaluation_id)
+  }
+
+  sql += ` GROUP BY e.evaluation_id, d.department_id, d.department_name`
+
+  const [rows] = await this.conn.query<RowDataPacket[]>(sql, params)
+  return evaluation_id ? rows[0] ?? null : rows
+}
+
+
+
+
+
+
+ async recalcAll(round_id?: number) {
+  const where = round_id ? 'WHERE e.round_id = ?' : ''
+  const params = round_id ? [round_id] : []
+
+  await this.conn.query(
     `
-    const params: any[] = []
-    if (evaluation_id) {
-      sql += ` WHERE e.evaluation_id = ?`
-      params.push(evaluation_id)
-    }
-    sql += ` GROUP BY e.evaluation_id`
+    UPDATE Evaluation e
+    JOIN (
+      SELECT 
+        es.evaluation_id,
+        SUM(CASE WHEN gi.item_name='Performance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_performance,
+        SUM(CASE WHEN gi.item_name='Behavior' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_behavior,
+        SUM(CASE WHEN gi.item_name='Attendance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_attendance
+      FROM EvaluationScore es
+      JOIN GradeItem gi ON es.item_id=gi.item_id
+      GROUP BY es.evaluation_id
+    ) s ON e.evaluation_id=s.evaluation_id
+    ${where}
+    SET 
+      e.subtotal_performance = COALESCE(s.subtotal_performance,0),
+      e.subtotal_behavior = COALESCE(s.subtotal_behavior,0),
+      e.subtotal_attendance = COALESCE(s.subtotal_attendance,0),
+      e.total_score = COALESCE(s.subtotal_performance,0)+COALESCE(s.subtotal_behavior,0)+COALESCE(s.subtotal_attendance,0),
+      e.result_candidate = IF(e.total_score>=3,'pass','fail'),
+      e.updated_at = CURRENT_TIMESTAMP,
+      e.status = CASE 
+        WHEN e.status = 'submitted' THEN 'calculated'
+        ELSE e.status
+      END
+    `,
+    params
+  )
 
-    const [rows] = await this.conn.query<RowDataPacket[]>(sql, params)
-    return evaluation_id ? rows[0] ?? null : rows
-  }
+  return { ok: true }
+}
 
-
-
-
-  async recalcAll(round_id?: number) {
-    const where = round_id ? 'WHERE e.round_id = ?' : ''
-    const params = round_id ? [round_id] : []
-    await this.conn.query(
-      `
-      UPDATE Evaluation e
-      JOIN (
-        SELECT 
-          es.evaluation_id,
-          SUM(CASE WHEN gi.item_name='Performance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_performance,
-          SUM(CASE WHEN gi.item_name='Behavior' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_behavior,
-          SUM(CASE WHEN gi.item_name='Attendance' THEN es.score_value*es.weight/100 ELSE 0 END) AS subtotal_attendance
-        FROM EvaluationScore es
-        JOIN GradeItem gi ON es.item_id=gi.item_id
-        GROUP BY es.evaluation_id
-      ) s ON e.evaluation_id=s.evaluation_id
-      ${where}
-      SET 
-        e.subtotal_performance=COALESCE(s.subtotal_performance,0),
-        e.subtotal_behavior=COALESCE(s.subtotal_behavior,0),
-        e.subtotal_attendance=COALESCE(s.subtotal_attendance,0),
-        e.total_score=COALESCE(s.subtotal_performance,0)+COALESCE(s.subtotal_behavior,0)+COALESCE(s.subtotal_attendance,0),
-        e.result_candidate=IF(e.total_score>=3,'pass','fail'),
-        e.updated_at=CURRENT_TIMESTAMP
-      `,
-      params
-    )
-    return { ok: true }
-  }
 
   async finalize(mode: 'fixed' | 'curve', author: number) {
     await this.conn.query(
@@ -269,20 +283,38 @@ export class EvalRoundModel extends BaseModel<RowDataPacket> {
     super(conn)
   }
 
+
   async create(data: {
     round_name: string
     start_date: string
     end_date: string
-    description?: string
+    deadline: string
+    grace: number
+    grading_mode: 'fixed' | 'curve'
+    params?: string | null
+    description?: string | null
     status: 'draft' | 'active' | 'closed'
   }) {
     const [res] = await this.conn.query<ResultSetHeader>(
-      `INSERT INTO EvalRound (round_name, start_date, end_date, description, status)
-       VALUES (?, ?, ?, ?, ?)`,
-      [data.round_name, data.start_date, data.end_date, data.description ?? null, data.status]
+      `INSERT INTO EvalRound
+        (round_name, start_date, end_date, deadline, grace, grading_mode, params, description, status)
+      VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      [
+        data.round_name,
+        data.start_date,
+        data.end_date,
+        data.deadline,
+        data.grace ?? 0,
+        data.grading_mode || 'fixed',
+        data.params ?? null,
+        data.description ?? null,
+        data.status
+      ]
     )
     return res.insertId
   }
+
+
 
   async list(status?: string) {
     let sql = `SELECT * FROM EvalRound`
@@ -315,6 +347,32 @@ export class EvalRoundModel extends BaseModel<RowDataPacket> {
 
 export class GradeModel {
   constructor(private conn: PoolConnection) {}
+
+
+  async getRoundWithEvaluations(round_id: number) {
+    const [rounds] = await this.conn.query<RowDataPacket[]>(
+      `SELECT round_id, params FROM EvalRound WHERE round_id = ?`,
+      [round_id]
+    )
+    if (!rounds.length) return null
+    const params = JSON.parse(rounds[0].params || '{}')
+
+    const [rows] = await this.conn.query<RowDataPacket[]>(
+      `SELECT 
+        e.evaluation_id,
+        u.name AS employee_name,
+        e.subtotal_performance,
+        e.subtotal_behavior,
+        e.subtotal_attendance,
+        e.total_score
+      FROM Evaluation e
+      JOIN Users u ON e.employee_id = u.user_id
+      WHERE e.round_id = ?`,
+      [round_id]
+    )
+
+    return { rows, params }
+  }
 
   async createSchema(name: string, description?: string, version?: string) {
     const [res] = await this.conn.query<ResultSetHeader>(

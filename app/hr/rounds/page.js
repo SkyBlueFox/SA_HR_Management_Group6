@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { useSession } from 'next-auth/react'
 import { useRouter } from 'next/navigation'
 
-export default function Page(){
+export default function RoundPage(){
   const { data: session, status } = useSession()
 
 
@@ -36,62 +36,45 @@ export default function Page(){
 
 
 
-  // function start(e){ 
-  //   e.preventDefault(); alert('สร้างรอบ draft + schedule mini-review'); 
-  // } // UC1, UC5
 
 
-  async function start(e) {
+ function start(e) {
     e.preventDefault()
 
     if (!round_name || !startDate || !endDate) {
-      return alert('กรอกข้อมูลให้ครบ')
+      alert('กรอกข้อมูลให้ครบ')
+      return
     }
 
-    const duplicate = round.some(r => r.round_name.trim().toLowerCase() === round_name.trim().toLowerCase())
+    const duplicate = round.some(
+      r => r.round_name.trim().toLowerCase() === round_name.trim().toLowerCase()
+    )
     if (duplicate) {
-      return alert('ชื่อรอบนี้มีอยู่แล้ว')
+      alert('ชื่อรอบนี้มีอยู่แล้ว')
+      return
     }
 
-    try {
-      const res = await fetch('/api/evaluation/rounds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          round_name,
-          start_date: startDate,
-          end_date: endDate,
-          status: 'draft',
-          description,
-        }),
-      })
-
-      const data = await res.json()
-      if (!res.ok) {
-        alert(data.message || 'สร้างรอบประเมินล้มเหลว')
-        return
-      }
-
-      alert('สร้างรอบประเมินสำเร็จ')
-      //console.log('Result:', data)
-      
-      // --- สำหรับ mini review ---
-       if (mini) {
-        await fetch('/api/notification', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            round_id: data.round_id, // ใช้ id จากรอบที่สร้าง
-            event: 'mini_review',       
-          }),
-        });
-        console.log('สร้าง mini review แล้ว');
-      }
-    } catch (err) {
-      console.error('Create evaluation error:', err)
-      alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')
+    //อีก 2 เดือนถัดจาก start_date
+    let mini_date = ''
+    if (mini && startDate) {
+      const d = new Date(startDate)
+      d.setMonth(d.getMonth() + 2)
+      mini_date = d.toISOString().slice(0, 10)
     }
+
+
+    const params = new URLSearchParams({
+      round_name,
+      start_date: startDate,
+      end_date: endDate,
+      description,
+      mini: mini ? 'true' : 'false',
+      mini_date 
+    })
+
+    router.push(`/hr/rounds/setting?${params.toString()}`)
   }
+
 
   if (status === 'loading') return 
   if (!session?.user?.id) return  
@@ -110,7 +93,7 @@ export default function Page(){
           <input type="checkbox" checked={mini} onChange={e=>setMini(e.target.checked)} />
           <span>เปิด mini-review ทุก 2 เดือน</span>
         </label>
-        <button className="btn" style={{marginTop:8}}>เริ่มรอบประเมิน</button>
+        <button className="btn" style={{marginTop:8}}>ตั้งค่ารอบประเมิน</button>
       </form>
 
       <div className="table-card">
@@ -136,7 +119,7 @@ export default function Page(){
 
             <div>{r.status || '-'}</div>
             {/* <div><a className="btn" href={`/hr/criteria/${r.round_id}`}>กำหนดเกณฑ์</a></div> */}
-            <div><a className="btn" href={`/hr/criteria/`}>กำหนดเกณฑ์</a></div>
+            <div><a className="btn" href={`/hr/criteria/`}>กำหนดเกณฑ์คะแนน</a></div>
           </div>
         ))}
 

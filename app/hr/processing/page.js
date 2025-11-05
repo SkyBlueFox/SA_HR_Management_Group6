@@ -1,41 +1,3 @@
-// 'use client';
-// export default function Page(){
-//   function calc(){ alert('คำนวณ weighted total + resultCandidate'); }
-//   function validate(){ alert('ตรวจความครบถ้วน + ไฮไลต์ที่ขาด'); }
-//   function summarize(){ alert('สรุปผล เกรด ข้อความสรุป และรีเฟรช UI'); }
-//   return (
-//     <div>
-//       <h2 style={{color:'#0f2f75'}}>Processing</h2>
-//       <div className="row" style={{gap:12}}>
-//         <button className="btn" onClick={calc}>คำนวณคะแนนรวม</button>
-//         <button className="btn-ghost" onClick={validate}>ตรวจความครบ</button>
-//         <button className="btn" onClick={summarize}>สรุปผล</button>
-//       </div>
-//       <div className="table-card" style={{marginTop:12}}>
-//         <div className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 1fr'}}>
-//           <strong>พนักงาน</strong><strong>Subtotal</strong><strong>Total</strong><strong>Result</strong>
-//         </div>
-//         <div className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 1fr'}}>
-//           <div>EMP-203 Mali P.</div><div>Perf 3.9 • Beh 4.2</div><div>4.05</div><div>pass</div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 'use client'
 import { useState, useEffect } from 'react'
 
@@ -56,13 +18,8 @@ export default function Page() {
       const submittedOnly = data.data.filter(r => r.status === 'submitted')
       setRows(submittedOnly)
 
-      // if (data.data?.length) {
-      //   const latest = [...data.data].sort((a,b)=> new Date(b.end_date)-new Date(a.end_date))[0]
-      //   setRoundStatus(latest.round_status)
-      // }
-
       if (data.ok && data.data?.length) {
-      const active = data.data.find(r => r.round_status)   // หาค่ารอบที่มี status
+      const active = data.data.find(r => r.round_status)   
       setRoundStatus(active?.round_status || '')
       const submittedOnly = data.data.filter(r => r.status === 'submitted')
       setRows(submittedOnly)
@@ -108,7 +65,6 @@ async function validate() {
 
 
   // 1) คำนวณรวมคะแนนทั้งหมด
-
 
   const [showScores, setShowScores] = useState(false)
   const [showResults, setShowResults] = useState(false)
@@ -167,13 +123,14 @@ async function validate() {
         </button>
 
 
-        <button
+        {/* <button
           className="btn"
           onClick={summarize}
           disabled={!isComplete || roundStatus === 'closed'}
         >
           สรุปผล
-        </button>
+        </button> */}
+        
         {roundStatus === 'closed' && (
           <p className="muted" style={{ color: '#dc2626', marginTop: 8 }}>
             รอบการประเมินนี้ถูกปิดแล้ว ไม่สามารถคำนวณหรือสรุปผลได้

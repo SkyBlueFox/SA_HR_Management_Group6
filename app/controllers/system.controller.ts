@@ -240,85 +240,161 @@ export const SystemController = {
   /* ============================
      NOTIFICATION MANAGEMENT
   ============================ */
-  async listNotifications(session?: any) {
+
+  async addNotification(params: {
+    round_id?: number | null
+    recipients: string
+    event: string
+    channel?: string
+    status?: 'pending' | 'sent' | 'failed'
+  }) {
     const conn = await getConnection()
+    const sysRepo = new NotifyModel(conn)
     try {
-      const role = session?.user?.role?.toLowerCase()
-      const email = session?.user?.email
-      const notifyRepo = new NotifyModel(conn)
-      const all = await notifyRepo.all()
-      let data = []
-
-      if (role === 'hr') data = all
-      else if (role === 'lead')
-        data = all.filter(n => n.recipients === 'lead' || n.recipients === email)
-      else data = all.filter(n => n.recipients === email)
-
-      return NextResponse.json({ ok: true, data })
-    } catch (err: any) {
-      return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
-    } finally {
-      conn.release()
-    }
-  },
-
-  async createNotification(req: Request) {
-    const conn = await getConnection()
-    const notifyRepo = new NotifyModel(conn)
-    try {
-      const body = await req.json()
-      const id = await notifyRepo.create({
-        round_id: body.round_id ?? null,
-        channel: body.channel ?? null,
-        recipients: body.recipients ?? null,
-        status: body.status ?? 'pending',
-        event: body.event ?? null,
+      const id = await sysRepo.addNotification({
+        round_id: params.round_id ?? null,
+        recipients: params.recipients,
+        event: params.event,
+        channel: params.channel ?? 'system',
+        status: params.status ?? 'pending'
       })
-      return NextResponse.json({ ok: true, id })
-    } catch (err: any) {
-      return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+      return { ok: true, notify_id: id }
+    } catch (err) {
+      console.error('SystemController.addNotification error:', err)
+      return { ok: false, message: 'Failed to insert notification' }
     } finally {
       conn.release()
     }
   },
 
-  async updateNotifyStatus(req: Request, { params }: { params: { id: string } }) {
+  /** ดึง 3 รายการแจ้งเตือนล่าสุดของผู้ใช้ */
+  async getRecentNotifications(recipient: string) {
     const conn = await getConnection()
-    const notifyRepo = new NotifyModel(conn)
+    const sysRepo = new NotifyModel(conn)
     try {
-      const id = Number(params.id)
-      const { status } = await req.json()
-      if (!['pending', 'sent', 'failed'].includes(status))
-        return NextResponse.json({ ok: false, error: 'Invalid status' }, { status: 400 })
-      const updated = await notifyRepo.updateStatus(id, status)
-      if (!updated)
-        return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 })
-      return NextResponse.json({ ok: true })
-    } catch (err: any) {
-      return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+      const rows = await sysRepo.getNotifications(recipient)
+      return { ok: true, data: rows }
+    } catch (err) {
+      console.error('SystemController.getRecentNotifications error:', err)
+      return { ok: false, message: 'Failed to fetch notifications' }
     } finally {
       conn.release()
     }
-  },
+  }
+,
+  /** อัปเดตสถานะเป็น sent */
+   async markAsSent(notify_id: number) {
+    const conn = await getConnection()
+    const sysRepo = new NotifyModel(conn)
+    try {
+      await sysRepo.markNotificationAsSent(notify_id)
+      return { ok: true }
+    } catch (err) {
+      console.error('SystemController.markAsSent error:', err)
+      return { ok: false, message: 'Failed to update notification' }
+    } finally {
+      conn.release()
+    }
+  }
+,
+  /** trigger เตือนมินิรีวิว */
+   async triggerMiniReview(round_id: number) {
+    const conn = await getConnection()
+    const sysRepo = new NotifyModel(conn)
+    try {
+      await sysRepo.notifyMiniReview(round_id)
+      console.log(`Mini-review reminder queued for round ${round_id}`)
+      return { ok: true }
+    } catch (err) {
+      console.error('SystemController.triggerMiniReview error:', err)
+      return { ok: false, message: 'Failed to queue mini-review notification' }
+    } finally {
+      conn.release()
+    }
+  }
 
-    async createMiniReview(round_id: number) {
-            const conn = await getConnection()
-            const notifyRepo = new NotifyModel(conn)
-            try {
-                const id = await notifyRepo.create({
-                round_id,
-                channel: 'system',
-                recipients: 'lead',
-                status: 'pending',
-                event: 'mini_review',
-                })
-                return NextResponse.json({ ok: true, id })
-            } catch (err: any) {
-                return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
-            } finally {
-                conn.release()
-            }
-            },
+,
+
+
+  // async listNotifications(session?: any) {
+  //   const conn = await getConnection()
+  //   try {
+  //     const role = session?.user?.role?.toLowerCase()
+  //     const email = session?.user?.email
+  //     const notifyRepo = new NotifyModel(conn)
+  //     const all = await notifyRepo.all()
+  //     let data = []
+
+  //     if (role === 'hr') data = all
+  //     else if (role === 'lead')
+  //       data = all.filter(n => n.recipients === 'lead' || n.recipients === email)
+  //     else data = all.filter(n => n.recipients === email)
+
+  //     return NextResponse.json({ ok: true, data })
+  //   } catch (err: any) {
+  //     return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+  // async createNotification(req: Request) {
+  //   const conn = await getConnection()
+  //   const notifyRepo = new NotifyModel(conn)
+  //   try {
+  //     const body = await req.json()
+  //     const id = await notifyRepo.create({
+  //       round_id: body.round_id ?? null,
+  //       channel: body.channel ?? null,
+  //       recipients: body.recipients ?? null,
+  //       status: body.status ?? 'pending',
+  //       event: body.event ?? null,
+  //     })
+  //     return NextResponse.json({ ok: true, id })
+  //   } catch (err: any) {
+  //     return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+  // async updateNotifyStatus(req: Request, { params }: { params: { id: string } }) {
+  //   const conn = await getConnection()
+  //   const notifyRepo = new NotifyModel(conn)
+  //   try {
+  //     const id = Number(params.id)
+  //     const { status } = await req.json()
+  //     if (!['pending', 'sent', 'failed'].includes(status))
+  //       return NextResponse.json({ ok: false, error: 'Invalid status' }, { status: 400 })
+  //     const updated = await notifyRepo.updateStatus(id, status)
+  //     if (!updated)
+  //       return NextResponse.json({ ok: false, error: 'Not found' }, { status: 404 })
+  //     return NextResponse.json({ ok: true })
+  //   } catch (err: any) {
+  //     return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+  //   async createMiniReview(round_id: number) {
+  //           const conn = await getConnection()
+  //           const notifyRepo = new NotifyModel(conn)
+  //           try {
+  //               const id = await notifyRepo.create({
+  //               round_id,
+  //               channel: 'system',
+  //               recipients: 'lead',
+  //               status: 'pending',
+  //               event: 'mini_review',
+  //               })
+  //               return NextResponse.json({ ok: true, id })
+  //           } catch (err: any) {
+  //               return NextResponse.json({ ok: false, error: err.message }, { status: 500 })
+  //           } finally {
+  //               conn.release()
+  //           }
+  //           },
 
 
 

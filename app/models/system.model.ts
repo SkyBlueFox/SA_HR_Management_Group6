@@ -58,58 +58,117 @@ export class ReadReceiptModel {
 }
 
 
-export type NotifyLogRow = RowDataPacket & {
-  notify_id: number
-  round_id: number | null
-  channel: string | null
-  recipients: string | null
-  status: 'pending' | 'sent' | 'failed'
-  event: string | null
-  sent_at: string
-}
-
-export type PublicNotify = Pick<
-  NotifyLogRow,
-  'notify_id' | 'round_id' | 'channel' | 'recipients' | 'status' | 'event' | 'sent_at'
->
-
-function toPublic(n: NotifyLogRow): PublicNotify {
-  const { notify_id, round_id, channel, recipients, status, event, sent_at } = n
-  return { notify_id, round_id, channel, recipients, status, event, sent_at }
-}
-
 export class NotifyModel {
-  constructor(private conn: PoolConnection) {}
+  conn: PoolConnection
 
-  async all(): Promise<PublicNotify[]> {
-    const [rows] = await this.conn.query<NotifyLogRow[]>(
-      `SELECT * FROM NotifyLog ORDER BY sent_at DESC`
-    )
-    return rows.map(toPublic)
+  constructor(conn: PoolConnection) {
+    this.conn = conn
   }
 
-  async findById(id: number): Promise<PublicNotify | null> {
-    const [rows] = await this.conn.query<NotifyLogRow[]>(
-      `SELECT * FROM NotifyLog WHERE notify_id = ?`,
-      [id]
-    )
-    return rows[0] ? toPublic(rows[0]) : null
-  }
-
-  async create(data: Omit<NotifyLogRow, 'notify_id' | 'sent_at'>): Promise<number> {
+  /** บันทึกการแจ้งเตือนใหม่ */
+  async addNotification(params: {
+    round_id?: number | null
+    channel?: string
+    recipients: string
+    event: string
+    status?: 'pending' | 'sent' | 'failed'
+  }) {
+    const { round_id = null, channel = 'system', recipients, event, status = 'pending' } = params
     const [res] = await this.conn.query<ResultSetHeader>(
-      `INSERT INTO NotifyLog (round_id, channel, recipients, status, event)
+      `INSERT INTO NotifyLog (round_id, channel, recipients, event, status)
        VALUES (?, ?, ?, ?, ?)`,
-      [data.round_id, data.channel, data.recipients, data.status, data.event]
+      [round_id, channel, recipients, event, status]
     )
     return res.insertId
   }
 
-  async updateStatus(id: number, status: 'pending' | 'sent' | 'failed'): Promise<boolean> {
-    const [res] = await this.conn.query<ResultSetHeader>(
-      `UPDATE NotifyLog SET status = ? WHERE notify_id = ?`,
-      [status, id]
+  /** ดึงรายการแจ้งเตือน (กรองตามผู้รับ) */
+    async getNotifications(recipient: string) {
+    const [rows] = await this.conn.query(
+      `SELECT * FROM NotifyLog
+       WHERE recipients LIKE ?
+       ORDER BY sent_at DESC
+       LIMIT 3`,
+      [`%${recipient}%`]
     )
-    return res.affectedRows > 0
+    return rows
+  }
+
+  /** อัปเดตสถานะแจ้งเตือน */
+  async markNotificationAsSent(notifyId: number) {
+    await this.conn.query(
+      `UPDATE NotifyLog
+       SET status='sent', sent_at=NOW()
+       WHERE notify_id=?`,
+      [notifyId]
+    )
+  }
+
+  /** แจ้งเตือนเมื่อถึงเวลาทำ mini-review */
+  async notifyMiniReview(round_id: number) {
+    await this.addNotification({
+      round_id,
+      recipients: 'lead',
+      event: 'mini_review_reminder',
+      channel: 'system',
+      status: 'pending'
+    })
   }
 }
+
+
+// export type NotifyLogRow = RowDataPacket & {
+//   notify_id: number
+//   round_id: number | null
+//   channel: string | null
+//   recipients: string | null
+//   status: 'pending' | 'sent' | 'failed'
+//   event: string | null
+//   sent_at: string
+// }
+
+// export type PublicNotify = Pick<
+//   NotifyLogRow,
+//   'notify_id' | 'round_id' | 'channel' | 'recipients' | 'status' | 'event' | 'sent_at'
+// >
+
+// function toPublic(n: NotifyLogRow): PublicNotify {
+//   const { notify_id, round_id, channel, recipients, status, event, sent_at } = n
+//   return { notify_id, round_id, channel, recipients, status, event, sent_at }
+// }
+
+// export class NotifyModel {
+//   constructor(private conn: PoolConnection) {}
+
+//   async all(): Promise<PublicNotify[]> {
+//     const [rows] = await this.conn.query<NotifyLogRow[]>(
+//       `SELECT * FROM NotifyLog ORDER BY sent_at DESC`
+//     )
+//     return rows.map(toPublic)
+//   }
+
+//   async findById(id: number): Promise<PublicNotify | null> {
+//     const [rows] = await this.conn.query<NotifyLogRow[]>(
+//       `SELECT * FROM NotifyLog WHERE notify_id = ?`,
+//       [id]
+//     )
+//     return rows[0] ? toPublic(rows[0]) : null
+//   }
+
+//   async create(data: Omit<NotifyLogRow, 'notify_id' | 'sent_at'>): Promise<number> {
+//     const [res] = await this.conn.query<ResultSetHeader>(
+//       `INSERT INTO NotifyLog (round_id, channel, recipients, status, event)
+//        VALUES (?, ?, ?, ?, ?)`,
+//       [data.round_id, data.channel, data.recipients, data.status, data.event]
+//     )
+//     return res.insertId
+//   }
+
+//   async updateStatus(id: number, status: 'pending' | 'sent' | 'failed'): Promise<boolean> {
+//     const [res] = await this.conn.query<ResultSetHeader>(
+//       `UPDATE NotifyLog SET status = ? WHERE notify_id = ?`,
+//       [status, id]
+//     )
+//     return res.affectedRows > 0
+//   }
+// }

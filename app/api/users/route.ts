@@ -9,22 +9,27 @@ import { getServerSession } from "next-auth"
 export async function GET(req: Request) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session) return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 });
+    if (!session)
+      return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
 
-    const role = session.user.role?.toLowerCase()
-    if (session.user.role !== "hr" && session.user.role !== "lead") return NextResponse.json({ error: "forbidden", role }, { status: 403 })
-    
-    const { searchParams } = new URL(req.url);
-    const roleFilter = searchParams.get("role") || undefined
-    const departmentId = searchParams.get("department_id")
-      ? Number(searchParams.get("department_id"))
+    const userRole = session.user.role?.toLowerCase()
+    if (userRole !== 'hr' && userRole !== 'lead')
+      return NextResponse.json({ ok: false, message: 'Forbidden', role: userRole }, { status: 403 })
+
+    const { searchParams } = new URL(req.url)
+    const role = searchParams.get('role') || undefined
+    const departmentId = searchParams.get('department_id')
+      ? Number(searchParams.get('department_id'))
       : undefined
-    const result = await HRController.listUsers(roleFilter, departmentId);
+    const page = Number(searchParams.get('page')) || 1
+    const limit = Number(searchParams.get('limit')) || 50
 
-    return NextResponse.json({ data: result })
+    const result = await HRController.listUsers({ role, departmentId, page, limit })
+
+    return NextResponse.json({ ok: true, data: result })
   } catch (err) {
-    console.error('List users error:', err);
-    return NextResponse.json({ message: 'Server error' }, { status: 500 });
+    console.error('List users error:', err)
+    return NextResponse.json({ ok: false, message: 'Server error' }, { status: 500 })
   }
 }
 

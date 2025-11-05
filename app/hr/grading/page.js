@@ -1,85 +1,76 @@
-'use client';
-import { useState, useEffect} from 'react';
-
-// export default function Page(){
-//   const [mode,setMode]=useState('fixed'); // fixed | curve
-//   function simulate(){ alert('จำลองกระจายเกรด'); }
-//   function confirm(){ alert('คำนวณจริง + บันทึกเกรด/result พร้อม snapshot'); }
-//   return (
-//     <div>
-//       <h2 style={{color:'#0f2f75'}}>Grading</h2>
-//       <div className="section">
-//         <div className="radio">
-//           <label><input type="radio" checked={mode==='fixed'} onChange={()=>setMode('fixed')} /> Fixed</label>
-//           <label><input type="radio" checked={mode==='curve'} onChange={()=>setMode('curve')} /> Curve</label>
-//         </div>
-//         <div className="row" style={{gap:8,marginTop:8}}>
-//           <button className="btn-ghost" onClick={simulate}>จำลองผล</button>
-//           <button className="btn" onClick={confirm}>ยืนยันตัดเกรด</button>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
+'use client'
+import { useState, useEffect } from 'react'
 import { simulateGrades } from '../../services/grading.service'
 
 export default function Page() {
   const [mode, setMode] = useState('fixed')
   const [rows, setRows] = useState([])
+  const [round, setRound] = useState(null)
   const [loading, setLoading] = useState(false)
   const [isReady, setIsReady] = useState(false)
   const [showGrades, setShowGrades] = useState(false)
   const [roundStatus, setRoundStatus] = useState('')
 
-  // โหลดข้อมูลพนักงานทั้งหมด
-  async function load() {
-  try {
-    const res = await fetch('/api/evaluation', { cache: 'no-store' })
-    const data = await res.json()
-    if (!data.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ')
-
-    // กรองเฉพาะใบที่ส่งแล้วแต่ยังไม่ approved
-    const latestRound = (data.data || []).filter(r =>
-      r.status === 'submitted' &&
-      r.round_status !== 'approved'
-    )
-
-    if (!latestRound.length) {
-      setRows([])
-      alert('ไม่มีข้อมูลที่อยู่ในรอบที่เปิดอยู่')
-      return
+  // โหลดรอบ active
+  async function loadRound() {
+    try {
+      const res = await fetch('/api/evaluation', { cache: 'no-store' })
+      const data = await res.json()
+      if (data.ok && Array.isArray(data.data)) {
+        const activeRound = data.data.find(r => r.round_status === 'active')
+        if (activeRound) {
+          setRound(activeRound)
+          setMode(activeRound.grading_mode || 'fixed')
+          setRoundStatus(activeRound.round_status || '')
+        } else {
+          console.warn('ไม่พบรอบ active')
+        }
+      }
+    } catch (err) {
+      console.error('โหลด EvalRound ไม่สำเร็จ:', err)
     }
-
-    // กรองเฉพาะที่คะแนนครบทุกช่อง
-    const filtered = latestRound.filter(r =>
-      Number(r.subtotal_performance) > 0 &&
-      Number(r.subtotal_behavior) > 0 &&
-      Number(r.subtotal_attendance) > 0
-    )
-
-    if (!filtered.length) {
-      setRows([])
-      alert('ไม่มีข้อมูลที่คะแนนครบในรอบล่าสุด')
-      return
-    }
-
-    setRows(filtered)
-    setIsReady(filtered.length > 0)
-    setRoundStatus(filtered[0].round_status || '')
-
-  } catch (err) {
-    console.error('โหลดข้อมูลไม่สำเร็จ:', err)
   }
-}
 
-  useEffect(() => { load() }, [])
+  // โหลดใบประเมินที่พร้อมจำลอง
+  async function loadEvaluations() {
+    try {
+      const res = await fetch('/api/evaluation', { cache: 'no-store' })
+      const data = await res.json()
+
+      if (data.ok && Array.isArray(data.data)) {
+        const submitted = data.data.filter(r => r.status === 'calculated')
+
+        if (!submitted.length) {
+          console.warn('ไม่พบใบประเมินที่ส่งแล้ว')
+          setRows([])
+          setIsReady(false)
+          return
+        }
+
+        const filtered = submitted.filter(r =>
+          Number(r.subtotal_performance) > 0 &&
+          Number(r.subtotal_behavior) > 0 &&
+          Number(r.subtotal_attendance) > 0
+        )
+
+        setRows(filtered)
+        setIsReady(filtered.length > 0)
+      }
+    } catch (err) {
+      console.error('โหลดข้อมูลไม่สำเร็จ:', err)
+    }
+  }
+
+  useEffect(() => {
+    loadRound()
+    loadEvaluations()
+  }, [])
 
   // จำลองผลตัดเกรด
   async function simulate() {
     if (!isReady) return alert('คะแนนพนักงานยังไม่ครบทุกคน')
+    if (!rows.length) return alert('ยังไม่มีใบประเมินในรอบนี้')
+
     setLoading(true)
     try {
       const simulated = simulateGrades(rows, mode)
@@ -92,9 +83,6 @@ export default function Page() {
       setLoading(false)
     }
   }
-
-
-
 
   // ยืนยันตัดเกรดจริง
   async function finalize() {
@@ -123,10 +111,16 @@ export default function Page() {
     <div>
       <h2 style={{ color: '#0f2f75' }}>Grading</h2>
 
+      {round && (
+        <p className="muted" style={{ fontStyle: 'italic' }}>
+          รอบ: {round.round_name} • โหมด: {round.grading_mode?.toUpperCase() || '-'} • Deadline: {round.deadline} (+{round.grace} วัน)
+        </p>
+      )}
+
       <div className="section">
         <div className="radio">
-          <label><input type="radio" checked={mode==='fixed'} onChange={()=>setMode('fixed')} /> Fixed</label>
-          <label><input type="radio" checked={mode==='curve'} onChange={()=>setMode('curve')} /> Curve</label>
+          <label><input type="radio" checked={mode === 'fixed'} onChange={() => setMode('fixed')} /> Fixed</label>
+          <label><input type="radio" checked={mode === 'curve'} onChange={() => setMode('curve')} /> Curve</label>
         </div>
 
         <div className="row" style={{ gap: 8, marginTop: 8 }}>
@@ -138,37 +132,27 @@ export default function Page() {
           </button>
         </div>
 
-        {!isReady && (
-          <p className="muted" style={{ marginTop: 8 }}>
-            * คะแนนพนักงานยังไม่ครบทุกช่อง (Performance / Behavior / Attendance)
-          </p>
-        )}
+        {!isReady && <p className="muted" style={{ marginTop: 8 }}>* คะแนนพนักงานยังไม่ครบทุกช่อง</p>}
       </div>
 
-      {/* ตารางแสดงผล */}
       <div className="table-card" style={{ marginTop: 16 }}>
-        <div className="pill" style={{ gridTemplateColumns:'2fr 1fr 1fr 1fr' }}>
+        <div className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr' }}>
           <strong>พนักงาน</strong><strong>Subtotal</strong><strong>Total</strong><strong>Grade</strong>
         </div>
 
-        {roundStatus === 'closed' ? (
-          <div className="muted" style={{ padding: 8 }}>
-            รอบประเมินถูกปิดแล้ว ไม่มีข้อมูลให้แสดง
-          </div>
-        ) : (
-          rows.map((r, i) => (
-            <div key={i} className="pill" style={{ gridTemplateColumns:'2fr 1fr 1fr 1fr' }}>
-              <div>{r.employee_name}</div>
-              <div>
-                Perf {r.subtotal_performance ?? 0} • Beh {r.subtotal_behavior ?? 0} • Att {r.subtotal_attendance ?? 0}
+        {roundStatus === 'closed'
+          ? <div className="muted" style={{ padding: 8 }}>รอบประเมินถูกปิดแล้ว ไม่มีข้อมูลให้แสดง</div>
+          : rows.map((r, i) => (
+              <div key={i} className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 1fr' }}>
+                <div>{r.employee_name}</div>
+                <div>
+                  Perf {r.subtotal_performance ?? 0} • Beh {r.subtotal_behavior ?? 0} • Att {r.subtotal_attendance ?? 0}
+                </div>
+                <div>{(Number(r.subtotal_performance) + Number(r.subtotal_behavior) + Number(r.subtotal_attendance)).toFixed(2)}</div>
+                <div>{showGrades ? (r.grade ?? '-') : '-'}</div>
               </div>
-              <div>{((Number(r.subtotal_performance) + Number(r.subtotal_behavior) + Number(r.subtotal_attendance))).toFixed(2)}</div>
-              <div>{showGrades ? (r.grade ?? '-') : '-'}</div>
-            </div>
-          ))
-        )}
+            ))}
       </div>
     </div>
   )
 }
-

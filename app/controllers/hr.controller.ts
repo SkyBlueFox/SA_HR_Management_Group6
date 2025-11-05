@@ -50,15 +50,16 @@ export class HRController {
     }
   }
 
-  static async listUsers(roleFilter?: string, departmentId?: number) {
-    const conn = await getConnection()
-    const repo = new UserModel(conn)
-    try {
-      return await repo.listUsers(roleFilter, departmentId)
-    } finally {
-      conn.release()
+    static async listUsers({ role, departmentId, page, limit }) {
+      const conn = await getConnection()
+      const repo = new UserModel(conn)
+      try {
+        const users = await repo.findAll({ role, departmentId, page, limit })
+        return users
+      } finally {
+        conn.release()
+      }
     }
-  }
 
   static async getUserById(targetId: number, currentRole: string, currentUserId: number) {
     const conn = await getConnection()

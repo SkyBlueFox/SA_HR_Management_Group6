@@ -1,6 +1,7 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useSession } from 'next-auth/react'
+import { addNotification } from '../../services/notification.service'
 
 export default function Page() {
   const { data: session, status } = useSession()
@@ -45,6 +46,7 @@ export default function Page() {
 
   async function send() {
     if (!selectedRound) return alert('กรุณาเลือกรอบ')
+    if (departments.length === 0) return alert('ยังไม่มีข้อมูลแผนกในระบบ กรุณาเพิ่มแผนกก่อน')
     if (!allDepartments && !departmentId)
       return alert('กรุณาเลือกแผนกหรือเลือกสร้างทุกแผนก')
 
@@ -61,8 +63,23 @@ export default function Page() {
           all_departments: allDepartments,
         })
       })
+
       const data = await res.json()
       if (!data.ok) throw new Error(data.message)
+
+
+      try {
+          await addNotification({
+            round_id: data.round_id,
+            recipients: 'lead',
+            event: 'sent_evaluation',
+            channel: 'system',
+          })
+        } catch (err) {
+          console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
+        }  
+
+        
       alert(`สร้างใบประเมิน ${data.createdCount} ใบเรียบร้อย`)
     } catch (err) {
       alert('เกิดข้อผิดพลาด: ' + err.message)
@@ -116,17 +133,6 @@ export default function Page() {
             />{' '}
             สร้างใบประเมินสำหรับทุกแผนก
           </label>
-
-          
-          {/* <input
-            className="input"
-            type="number"
-            value={maxScore}
-            onChange={e => setMaxScore(e.target.value)}
-            style={{ width: '100%' }}
-            min={1}
-            step={0.5}
-          /> */}
 
           <input
             className="input"

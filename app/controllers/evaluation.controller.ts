@@ -260,6 +260,24 @@ export const EvaluationController = {
     }
   },
 
+
+
+ async simulate(round_id: number) {
+    const conn = await getConnection()
+    const evalRepo = new GradeModel(conn)
+    try {
+      const result = await evalRepo.getRoundWithEvaluations(round_id)
+      if (!result) return { ok: false, message: 'ไม่พบข้อมูลรอบนี้' }
+      return { ok: true, data: result }
+    } catch (err: any) {
+      console.error('simulate error:', err)
+      return { ok: false, message: err.message }
+    } finally {
+      conn.release()
+    }
+  },
+
+
   /** =========================
    *  ดึงข้อมูลเข้าออกงานอัตโนมัติ
    *  ========================= */
@@ -277,29 +295,80 @@ export const EvaluationController = {
   /** =========================
    *  การจัดการรอบประเมิน
    *  ========================= */
-  async createRound(name: string, start_date: string | null, end_date: string | null, status: 'draft' | 'active' | 'closed', description: string | null) {
-    const conn = await getConnection()
-    const roundRepo = new EvalRoundModel(conn)
-    try {
-      if (!name?.trim()) return { ok: false, status: 400, message: 'Missing round name' }
-      if (!status) return { ok: false, status: 400, message: 'Missing round status' }
+  // async createRound(name: string, start_date: string | null, end_date: string | null, status: 'draft' | 'active' | 'closed', description: string | null) {
+  //   const conn = await getConnection()
+  //   const roundRepo = new EvalRoundModel(conn)
+  //   try {
+  //     if (!name?.trim()) return { ok: false, status: 400, message: 'Missing round name' }
+  //     if (!status) return { ok: false, status: 400, message: 'Missing round status' }
 
-      const exists = await roundRepo.findActive()
-      if (status === 'active' && exists)
-        return { ok: false, status: 409, message: 'มีรอบ active อยู่แล้ว' }
+  //     const exists = await roundRepo.findActive()
+  //     if (status === 'active' && exists)
+  //       return { ok: false, status: 409, message: 'มีรอบ active อยู่แล้ว' }
 
-      const id = await roundRepo.create({
-        round_name: name.trim(),
-        status,
-        description,
-        start_date,
-        end_date,
-      })
-      return { ok: true, round_id: id }
-    } finally {
-      conn.release()
-    }
-  },
+  //     const id = await roundRepo.create({
+  //       round_name: name.trim(),
+  //       status,
+  //       description,
+  //       start_date,
+  //       end_date,
+  //     })
+  //     return { ok: true, round_id: id }
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+async createRound(
+  name: string,
+  start_date: string | null,
+  end_date: string | null,
+  deadline: string | null,
+  grace: number | null,
+  grading_mode: 'fixed' | 'curve',
+  params: string | null,
+  status: 'draft' | 'active' | 'closed',
+  description: string | null
+) {
+  const conn = await getConnection()
+  const roundRepo = new EvalRoundModel(conn)
+
+  try {
+    // --- ตรวจสอบข้อมูลพื้นฐาน ---
+    if (!name?.trim())
+      return { ok: false, status: 400, message: 'Missing round name' }
+    if (!status)
+      return { ok: false, status: 400, message: 'Missing round status' }
+
+    // ป้องกันเปิด active ซ้ำ
+    const exists = await roundRepo.findActive()
+    if (status === 'active' && exists)
+      return { ok: false, status: 409, message: 'มีรอบ active อยู่แล้ว' }
+
+    // --- สร้างรอบใหม่ ---
+    const id = await roundRepo.create({
+      round_name: name.trim(),
+      start_date,
+      end_date,
+      deadline,
+      grace: grace ?? 0,
+      grading_mode: grading_mode || 'fixed',
+      params: params || null,
+      status,
+      description
+    })
+
+    return { ok: true, round_id: id, status: 200 }
+  } catch (err) {
+    console.error('createRound error:', err)
+    return { ok: false, status: 500, message: 'Database error' }
+  } finally {
+    conn.release()
+  }
+},
+
+
+
 
   async listRounds(status?: string) {
     const conn = await getConnection()
