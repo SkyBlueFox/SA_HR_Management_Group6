@@ -11,6 +11,7 @@ export default function Layout({ children }) {
     { label:'Grading',   href:'/hr/grading',    icon:'▦' },
     { label:'Reports',   href:'/hr/reports',    icon:'▦' },
     { label:'Termination',href:'/hr/termination',icon:'▦' },
+    { label: 'report-stats', href: '/hr/report-stats',icon:'▦'}
   ];
   return <RoleLayout role="HR" roleKey="hr" items={items}>{children}</RoleLayout>;
 }
