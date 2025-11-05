@@ -7,11 +7,83 @@ export const EvaluationController = {
   /** =========================
    *  สร้างใบประเมินแบบกลุ่ม
    *  ========================= */
-  async createBulkEvaluation({ department_id, round_id, schema_id, max_score }: {
-    department_id: number
+  // async createBulkEvaluation({ department_id, round_id, schema_id, max_score }: {
+  //   department_id: number
+  //   round_id: number
+  //   schema_id: number
+  //   max_score?: number
+  // }) {
+  //   const conn = await getConnection()
+  //   const evalRepo = new EvaluationModel(conn)
+  //   const roundRepo = new EvalRoundModel(conn)
+  //   const gradeRepo = new GradeModel(conn)
+  //   const deptRepo = new DepartmentModel(conn)
+  //   const userRepo = new UserModel(conn)
+
+  //   try {
+  //     await conn.beginTransaction()
+
+  //     // ตรวจสอบรอบประเมิน
+  //     const round = await roundRepo.findById(round_id)
+  //     if (!round || round.status !== 'draft')
+  //       throw new Error('ไม่พบรอบการประเมินหรือสถานะไม่ถูกต้อง')
+
+
+  //     // ตรวจสอบ Schema
+  //     const schema = await gradeRepo.getSchemaWithItems(schema_id)
+  //     if (!schema) throw new Error('ไม่พบแบบประเมิน')
+  //     if (!schema.items?.length) throw new Error('แบบประเมินนี้ไม่มีหัวข้อ')
+
+  //     // ตรวจสอบแผนกและหัวหน้า
+  //     const dept = await deptRepo.findDepartmentById(department_id)
+  //     if (!dept?.lead_id) throw new Error('ไม่พบหัวหน้าแผนก')
+  //     const lead_id = dept.lead_id
+
+  //     // ดึงรายชื่อพนักงานในแผนก
+  //     const employees = await userRepo.findActiveEmployeesByDepartment(department_id)
+  //     const filtered = employees.filter(e => e.employee_id !== lead_id)
+  //     if (!filtered.length) throw new Error('ไม่มีพนักงานให้ประเมิน')
+
+  //     // อัปเดตคะแนนเต็ม (ถ้ามี)
+  //     if (max_score) await gradeRepo.updateMaxScore(schema_id, max_score)
+
+  //     // สร้างใบประเมินแต่ละพนักงาน
+  //     for (const emp of filtered) {
+  //       const evaluation_id = await evalRepo.createOne({
+  //         employee_id: emp.employee_id,
+  //         evaluator_id: lead_id,
+  //         round_id,
+  //         schema_id,
+  //       })
+  //       await gradeRepo.insertScores(evaluation_id, schema.items)
+  //     }
+
+  //     await roundRepo.updateStatus(round_id, 'active')
+  //     await conn.commit()
+
+  //     return { ok: true, createdCount: employees.length, message: 'สร้างใบประเมินสำเร็จ' }
+
+  //   } catch (err: any) {
+  //     await conn.rollback()
+  //     return { ok: false, message: err.message }
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+  //ปรับ1
+  async createBulkEvaluation({
+    department_id,
+    round_id,
+    schema_id,
+    max_score,
+    all_departments = false,
+  }: {
+    department_id?: number
     round_id: number
     schema_id: number
     max_score?: number
+    all_departments?: boolean
   }) {
     const conn = await getConnection()
     const evalRepo = new EvaluationModel(conn)
@@ -28,41 +100,47 @@ export const EvaluationController = {
       if (!round || round.status !== 'draft')
         throw new Error('ไม่พบรอบการประเมินหรือสถานะไม่ถูกต้อง')
 
-
       // ตรวจสอบ Schema
       const schema = await gradeRepo.getSchemaWithItems(schema_id)
       if (!schema) throw new Error('ไม่พบแบบประเมิน')
       if (!schema.items?.length) throw new Error('แบบประเมินนี้ไม่มีหัวข้อ')
 
-      // ตรวจสอบแผนกและหัวหน้า
-      const dept = await deptRepo.findDepartmentById(department_id)
-      if (!dept?.lead_id) throw new Error('ไม่พบหัวหน้าแผนก')
-      const lead_id = dept.lead_id
+     //สร้างทุกแผนก
+      const departments = all_departments
+        ? await deptRepo.Departments()
+        : [{ department_id }]
 
-      // ดึงรายชื่อพนักงานในแผนก
-      const employees = await userRepo.findActiveEmployeesByDepartment(department_id)
-      const filtered = employees.filter(e => e.employee_id !== lead_id)
-      if (!filtered.length) throw new Error('ไม่มีพนักงานให้ประเมิน')
+      let totalCreated = 0
 
-      // อัปเดตคะแนนเต็ม (ถ้ามี)
-      if (max_score) await gradeRepo.updateMaxScore(schema_id, max_score)
+      // วนสร้างใบประเมินตามแผนก
+      for (const dept of departments) {
+        const d = await deptRepo.findDepartmentById(dept.department_id)
+        if (!d?.lead_id) continue
+        const lead_id = d.lead_id
 
-      // สร้างใบประเมินแต่ละพนักงาน
-      for (const emp of filtered) {
-        const evaluation_id = await evalRepo.createOne({
-          employee_id: emp.employee_id,
-          evaluator_id: lead_id,
-          round_id,
-          schema_id,
-        })
-        await gradeRepo.insertScores(evaluation_id, schema.items)
+        const employees = await userRepo.findActiveEmployeesByDepartment(dept.department_id)
+        const filtered = employees.filter(e => e.employee_id !== lead_id)
+        if (!filtered.length) continue
+
+        if (max_score) await gradeRepo.updateMaxScore(schema_id, max_score)
+
+        for (const emp of filtered) {
+          const evaluation_id = await evalRepo.createOne({
+            employee_id: emp.employee_id,
+            evaluator_id: lead_id,
+            round_id,
+            schema_id,
+          })
+          await gradeRepo.insertScores(evaluation_id, schema.items)
+          totalCreated++
+        }
       }
 
+      // เปิดสถานะรอบหลังสร้างครบ
       await roundRepo.updateStatus(round_id, 'active')
       await conn.commit()
 
-      return { ok: true, createdCount: employees.length, message: 'สร้างใบประเมินสำเร็จ' }
-
+      return { ok: true, createdCount: totalCreated, message: 'สร้างใบประเมินสำเร็จ' }
     } catch (err: any) {
       await conn.rollback()
       return { ok: false, message: err.message }
@@ -70,6 +148,9 @@ export const EvaluationController = {
       conn.release()
     }
   },
+
+
+
 
   /** =========================
    *  แสดงรายการใบประเมิน

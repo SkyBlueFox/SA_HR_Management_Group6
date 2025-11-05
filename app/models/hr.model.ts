@@ -227,6 +227,14 @@ export class DepartmentModel extends BaseModel<RowDataPacket> {
     SELECT department_id, department_name FROM Department ORDER BY department_id
   `)
 }
+//for use dept_id 
+async Departments() {
+  const [rows] = await this.conn.query<RowDataPacket[]>(`
+    SELECT department_id FROM Department ORDER BY department_id
+  `)
+  return rows
+}
+
 
 }
 

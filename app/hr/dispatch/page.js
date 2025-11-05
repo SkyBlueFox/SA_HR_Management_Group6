@@ -11,6 +11,7 @@ export default function Page() {
   const [maxScore, setMaxScore] = useState(5)
   const [loading, setLoading] = useState(false)
 
+  const [allDepartments, setAllDepartments] = useState(false) 
   // โหลดรอบการประเมิน
   useEffect(() => {
     async function loadRounds() {
@@ -43,8 +44,9 @@ export default function Page() {
   if (!session?.user?.id) return <p>กรุณาเข้าสู่ระบบก่อน</p>
 
   async function send() {
-    if (!selectedRound || !departmentId)
-      return alert('กรุณาเลือกรอบและแผนก')
+    if (!selectedRound) return alert('กรุณาเลือกรอบ')
+    if (!allDepartments && !departmentId)
+      return alert('กรุณาเลือกแผนกหรือเลือกสร้างทุกแผนก')
 
     setLoading(true)
     try {
@@ -55,7 +57,8 @@ export default function Page() {
           round_id: Number(selectedRound),
           department_id: Number(departmentId),
           schema_id: 1,
-          max_score: Number(maxScore)
+          max_score: Number(maxScore),
+          all_departments: allDepartments,
         })
       })
       const data = await res.json()
@@ -93,6 +96,7 @@ export default function Page() {
             className="input"
             value={departmentId}
             onChange={e => setDepartmentId(e.target.value)}
+            disabled={allDepartments}
             style={{ width: '100%' }}
           >
             <option value="">-- เลือกแผนก --</option>
@@ -104,6 +108,16 @@ export default function Page() {
           </select>
 
           <label>คะแนนเต็ม (Max Score):</label>
+           <label>
+            <input
+              type="checkbox"
+              checked={allDepartments}
+              onChange={e => setAllDepartments(e.target.checked)}
+            />{' '}
+            สร้างใบประเมินสำหรับทุกแผนก
+          </label>
+
+          
           <input
             className="input"
             type="number"
