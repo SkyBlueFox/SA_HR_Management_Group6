@@ -62,13 +62,22 @@ export default function TopBar() {
   }
 
   function messageOf(n) {
-    switch (n.event) {
-      case 'mini_review_reminder': return 'ถึงเวลาทำ Mini-Review แล้ว'
-      case 'round_start': return 'เริ่มรอบประเมินใหม่แล้ว'
-      case 'round_closed': return 'รอบประเมินสิ้นสุดแล้ว'
-      default: return n.event || 'เหตุการณ์ระบบ'
-    }
+  switch (n.event) {
+    case 'mini_review_start': 
+      return 'เปิดรอบ Mini-Review แล้ว'
+    case 'mini_review_reminder': 
+      return 'ถึงเวลาทำ Mini-Review แล้ว'
+    case 'round_start': 
+      return 'เริ่มรอบประเมินใหม่แล้ว'
+    case 'round_closed': 
+      return 'รอบประเมินสิ้นสุดแล้ว'
+    case 'sent_report': 
+      return 'HR ส่งรายงานแล้ว'
+    default: 
+      return n.event || 'เหตุการณ์ระบบ'
   }
+}
+
 
   const roleName = { lead: 'หัวหน้า', employee: 'พนักงาน', hr: 'ฝ่ายบุคคล' }
 

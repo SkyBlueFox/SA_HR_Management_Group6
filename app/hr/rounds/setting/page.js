@@ -63,17 +63,20 @@ export default function Page() {
       if (!data.ok) return alert('บันทึกล้มเหลว')
 
       try {
+        const hasMini = miniDate && miniDate.trim() !== ''
+
         await addNotification({
           round_id: data.round_id,
           recipients: 'lead,employee',
-          event: 'round_start',
+          event: hasMini ? 'mini_review_start' : 'round_start',
           channel: 'system',
         })
       } catch (err) {
         console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
       }
 
-      alert('สร้างรอบและบันทึกการตั้งค่าเรียบร้อย')
+
+      alert(hasMini ? 'สร้างรอบและเปิด Mini Review แล้ว' : 'สร้างรอบและบันทึกการตั้งค่าเรียบร้อย')
       router.push('/hr/rounds')
     } catch (err) {
       console.error('Save error:', err)
