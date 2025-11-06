@@ -244,39 +244,47 @@ export const EvaluationController = {
   /** =========================
    *  ปิดรอบประเมิน (สรุปเกรด)
    *  ========================= */
-  async finalizeGradeProcess(mode: 'fixed' | 'curve', userId: number) {
+  // async finalizeGradeProcess(mode: 'fixed' | 'curve', userId: number) {
+  //   const conn = await getConnection()
+  //   const evalRepo = new EvaluationModel(conn)
+  //   try {
+  //     await conn.beginTransaction()
+  //     const result = await evalRepo.finalize(mode, userId)
+  //     await conn.commit()
+  //     return result
+  //   } catch (err: any) {
+  //     await conn.rollback()
+  //     return { ok: false, message: err.message }
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+
+   async finalizeGradeProcess(mode: string, author: number, results: any[]) {
     const conn = await getConnection()
-    const evalRepo = new EvaluationModel(conn)
+    const repo = new EvaluationModel(conn)
+
     try {
       await conn.beginTransaction()
-      const result = await evalRepo.finalize(mode, userId)
+
+      // --- 1. อัปเดต grade ของแต่ละใบประเมิน ---
+      for (const r of results) {
+        await repo.updateGrade(r.employee_id, r.grade, r.total_score)
+      }
+
+      // --- 2. บันทึก snapshot ---
+      await repo.saveSnapshot(mode, author)
+
       await conn.commit()
-      return result
-    } catch (err: any) {
+      return { ok: true, message: 'อัปเดตผลตัดเกรดและบันทึก snapshot สำเร็จ' }
+    } catch (err) {
       await conn.rollback()
-      return { ok: false, message: err.message }
+      throw err
     } finally {
       conn.release()
     }
   },
-
-
-
- async simulate(round_id: number) {
-    const conn = await getConnection()
-    const evalRepo = new GradeModel(conn)
-    try {
-      const result = await evalRepo.getRoundWithEvaluations(round_id)
-      if (!result) return { ok: false, message: 'ไม่พบข้อมูลรอบนี้' }
-      return { ok: true, data: result }
-    } catch (err: any) {
-      console.error('simulate error:', err)
-      return { ok: false, message: err.message }
-    } finally {
-      conn.release()
-    }
-  },
-
 
   /** =========================
    *  ดึงข้อมูลเข้าออกงานอัตโนมัติ

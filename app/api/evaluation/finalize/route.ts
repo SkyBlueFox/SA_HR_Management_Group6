@@ -13,8 +13,12 @@ export async function POST(req: Request) {
     if (role !== 'hr')
       return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
 
-    const { mode } = await req.json()
-    const result = await EvaluationController.finalizeGradeProcess(mode, session.user.id)
+    const body = await req.json()
+    const { mode, results } = body
+    if (!mode || !Array.isArray(results))
+      return NextResponse.json({ ok: false, message: 'Invalid payload' }, { status: 400 })
+
+    const result = await EvaluationController.finalizeGradeProcess(mode, session.user.id, results)
     return NextResponse.json(result, { status: 200 })
   } catch (err: any) {
     console.error('Finalize grade error:', err)

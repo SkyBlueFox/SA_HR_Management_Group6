@@ -23,6 +23,7 @@ export class EvaluationModel {
       SELECT 
         emp.emp_number,
         u.email, 
+        emp.employee_id,
         e.evaluation_id,
         e.status,
         e.total_score,
@@ -199,49 +200,31 @@ export class EvaluationModel {
 }
 
 
-  async finalize(mode: 'fixed' | 'curve', author: number) {
-    await this.conn.query(
+  async updateGrade(employee_id: string, grade: string, total_score: number) {
+    await this.conn.execute(
+      `UPDATE Evaluation
+      SET grade = ?, total_score = ?, status = 'graded', updated_at = NOW()
+      WHERE employee_id = ?`,
+      [grade, total_score, employee_id]
+    )
+  }
+
+
+  async saveSnapshot(mode: string, author: number) {
+    await this.conn.execute(
       `INSERT INTO GradeCutSnapshot (params, mode, author)
        VALUES (?, ?, ?)`,
       [JSON.stringify({ timestamp: new Date() }), mode, author]
     )
-
-    if (mode === 'fixed') {
-      await this.conn.query(`
-        UPDATE Evaluation
-        SET grade = CASE
-            WHEN total_score >= 4.5 THEN 'A'
-            WHEN total_score >= 4.0 THEN 'B'
-            WHEN total_score >= 3.0 THEN 'C'
-            WHEN total_score >= 2.0 THEN 'D'
-            ELSE 'F' END,
-          result_candidate = IF(total_score >= 3.0,'pass','fail'),
-          validation_status='pass',
-          updated_at=CURRENT_TIMESTAMP
-        WHERE status='submitted'
-      `)
-    } else {
-      await this.conn.query(`
-        WITH ranked AS (
-          SELECT evaluation_id,
-                 PERCENT_RANK() OVER (ORDER BY total_score DESC) AS pct
-          FROM Evaluation WHERE status='submitted'
-        )
-        UPDATE Evaluation e
-        JOIN ranked r ON e.evaluation_id=r.evaluation_id
-        SET e.grade = CASE
-            WHEN r.pct <= 0.1 THEN 'A'
-            WHEN r.pct <= 0.3 THEN 'B'
-            WHEN r.pct <= 0.6 THEN 'C'
-            WHEN r.pct <= 0.9 THEN 'D'
-            ELSE 'F' END,
-          e.result_candidate = IF(r.pct <= 0.9,'pass','fail'),
-          e.validation_status='pass',
-          e.updated_at=CURRENT_TIMESTAMP
-      `)
-    }
-    return { ok: true }
   }
+
+  // async saveFinalGrade({ emp_number, total_score, grade, mode, user_id }: any) {
+  //   await this.conn.execute(
+  //     `INSERT INTO GradeCutSnapshot (emp_number, total_score, grade, mode, created_by, created_at)
+  //      VALUES (?, ?, ?, ?, ?, NOW())`,
+  //     [emp_number, total_score, grade, mode, user_id]
+  //   )
+  // }
 
   async getMyResults(user_id: number) {
     const [rows] = await this.conn.query<RowDataPacket[]>(`
