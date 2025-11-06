@@ -11,17 +11,31 @@ export const SystemController = {
   /* ============================
      REPORT MANAGEMENT
   ============================ */
-  async listReports() {
-    const conn = await getConnection()
-    try {
-      const data = await new ReportModel(conn).listAll()
-      return { ok: true, status: 200, data }
-    } catch (err: any) {
-      return { ok: false, status: 500, message: err.message }
-    } finally {
-      conn.release()
-    }
-  },
+  // async listReports() {
+  //   const conn = await getConnection()
+  //   try {
+  //     const data = await new ReportModel(conn).listAll()
+  //     return { ok: true, status: 200, data }
+  //   } catch (err: any) {
+  //     return { ok: false, status: 500, message: err.message }
+  //   } finally {
+  //     conn.release()
+  //   }
+  // },
+
+  async listReports(scope = 'all', user: any) {
+  const conn = await getConnection()
+  const repo = new ReportModel(conn)
+
+  try {
+    const data = await repo.listAll(scope, user)
+
+    return { ok: true, status: 200, data }
+  } finally {
+    conn.release()
+  }
+},
+
 
   async downloadReport(report_id: number, role: string) {
     const conn = await getConnection()

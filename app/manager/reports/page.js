@@ -1,34 +1,3 @@
-// export default function Page(){
-//   const reports = [
-//     { name:'สรุปผล Mid-year 2025', file:'mid-year-2025.pdf', owner:'HR', date:'20/11/2025' },
-//     { name:'รายงานความคืบหน้า',   file:'progress-week45.pdf', owner:'HR', date:'10/11/2025' },
-//   ];
-//   return (
-//     <div>
-//       <h2 style={{color:'#0f2f75'}}>Reports</h2>
-//       <div className="table-card">
-//         <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 120px',gap:12,marginBottom:8,color:'#64748B'}}>
-//           <strong>ชื่อรายงาน</strong><strong>เจ้าของ</strong><strong>วันที่</strong><span/>
-//         </div>
-//         {reports.map((r,i)=>(
-//           <div key={i} className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 120px'}}>
-//             <div>{r.name}</div><div>{r.owner}</div><div>{r.date}</div>
-//             <div><a className="btn" href="#">{'ดาวน์โหลด'}</a></div>
-//           </div>
-//         ))}
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-
-
-
-
-
-
 'use client'
 import { useEffect, useState } from 'react'
 
@@ -36,18 +5,26 @@ export default function Page() {
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(false)
 
-  async function loadReports() {
+  async function loadReports(scope = 'lead') {
     setLoading(true)
     try {
-      const res = await fetch('/api/system/report?scope=lead', { cache: 'no-store' })
+      const res = await fetch(`/api/system/report?scope=${scope}`, { cache: 'no-store' })
       const data = await res.json()
-      if (data.ok) setReports(data.data || [])
+
+      if (!data.ok) throw new Error(data.message || 'โหลดรายงานไม่สำเร็จ')
+
+      const reports = Array.isArray(data.data) ? data.data : []
+      setReports(reports)
+
+      if (reports.length === 0) console.warn('ไม่มีรายงานในขอบเขตนี้')
     } catch (err) {
       console.error('Load reports error:', err)
+      alert('เกิดข้อผิดพลาดในการโหลดรายงาน')
     } finally {
       setLoading(false)
     }
   }
+
 
   useEffect(() => {
     loadReports()

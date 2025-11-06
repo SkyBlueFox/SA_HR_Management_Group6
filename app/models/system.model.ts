@@ -22,7 +22,24 @@ export class ReportModel {
     return res.insertId
   }
 
-  async listAll() {
+  async listAll(scope: string, user: any) {
+    let whereClause = ''
+    const params: any[] = []
+
+    if (scope === 'lead') {
+      // หาลูกทีมในแผนกที่หัวหน้าคนนั้นเป็น lead_id
+      whereClause = `
+        WHERE emp.department_id IN (
+          SELECT department_id FROM Department WHERE lead_id = ?
+        )
+      `
+      params.push(user.id)
+    } else if (scope === 'employee') {
+      // พนักงานเห็นเฉพาะของตัวเอง
+      whereClause = 'WHERE emp.user_id = ?'
+      params.push(user.id)
+    }
+
     const [rows] = await this.conn.query<RowDataPacket[]>(`
       SELECT 
           r.report_id,
@@ -30,19 +47,29 @@ export class ReportModel {
           r.generated_at,
           a.meta->>'$.name' AS file_name,
           ev.round_name,
+          ev.status AS round_status,
+          e.status AS evaluation_status,
           emp.emp_number,
           u.name AS employee_name,
-          u.email
+          u.email AS employee_email,
+          d.department_name,
+          d.lead_name
       FROM Report r
       JOIN Evaluation e ON r.evaluation_id = e.evaluation_id
       JOIN EvalRound ev ON e.round_id = ev.round_id
       JOIN Employee emp ON e.employee_id = emp.employee_id
       JOIN Users u ON emp.user_id = u.user_id
+      LEFT JOIN Department d ON emp.department_id = d.department_id
       LEFT JOIN Attachment a ON r.attachment_id = a.attachment_id
+      ${whereClause}
       ORDER BY r.generated_at DESC
-    `)
+    `, params)
+
     return rows
   }
+
+
+
 }
 
 

@@ -15,18 +15,23 @@ export default function Page() {
   const [showGrades, setShowGrades] = useState(false)
 
   async function loadRounds() {
-    try {
-      const data = await getEvalRounds()
-      setRounds(data)
-      const active = data.find(r => r.status === 'active')
-      if (active) {
-        setSelectedRound(active.round_id)
-        setMode(active.grading_mode || 'fixed')
-      }
-    } catch (err) {
-      console.error('โหลด EvalRound ไม่สำเร็จ:', err)
+  try {
+    const data = await getEvalRounds()
+
+    const activeRounds = (data || []).filter(r => r.status === 'active')
+
+    setRounds(activeRounds)
+
+    const active = activeRounds[0]
+    if (active) {
+      setSelectedRound(active.round_id)
+      setMode(active.grading_mode || 'fixed')
     }
+  } catch (err) {
+    console.error('โหลด EvalRound ไม่สำเร็จ:', err)
   }
+}
+
 
   async function loadEvaluations(round_id) {
     try {

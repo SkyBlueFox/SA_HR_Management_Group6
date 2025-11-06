@@ -1,34 +1,6 @@
-// 'use client';
-// export default function Page(){
-//   function build(){ alert('เรนเดอร์ข้อมูลเป็นไฟล์รายงาน'); }
-//   function send(){ alert('ส่งลิงก์รายงาน + บันทึกสถานะ'); }
-//   return (
-//     <div>
-//       <h2 style={{color:'#0f2f75'}}>Reports & Analytics</h2>
-//       <div className="row" style={{gap:8}}>
-//         <button className="btn" onClick={build}>สร้างรายงาน</button>
-//         <button className="btn-ghost" onClick={send}>ส่งรายงาน</button>
-//       </div>
-//       <div className="table-card" style={{marginTop:12}}>
-//         <div className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 140px'}}>
-//           <strong>รายงาน</strong><strong>สถานะ</strong><strong>อัปเดต</strong><span/>
-//         </div>
-//         <div className="pill" style={{gridTemplateColumns:'2fr 1fr 1fr 140px'}}>
-//           <div>สรุป Mid-year 2025</div><div>พร้อมส่ง</div><div>20/11/2025</div>
-//           <div><a className="btn" href="#">ดาวน์โหลด</a></div>
-//         </div>
-//       </div>
-//     </div>
-//   );
-// }
-
-
-
-
-
-
 'use client'
 import { useState, useEffect } from 'react'
+import { addNotification } from '../../services/notification.service'
 
 export default function Page() {
   const [evaluations, setEvaluations] = useState([])
@@ -37,22 +9,6 @@ export default function Page() {
   const [latestRound, setLatestRound] = useState('')
   const [roundStatus, setRoundStatus] = useState('')
 
-
-  // โหลดข้อมูลการประเมิน
-  // async function loadEvaluations() {
-  //   const res = await fetch('/api/evaluation?latest=true', { cache: 'no-store' })
-  //   const data = await res.json()
-  //   if (data.ok) {
-  //     setEvaluations(data.data || [])
-  //     if (data.data?.length) {
-  //       const latest = [...data.data].sort((a, b) => new Date(b.end_date) - new Date(a.end_date))[0]
-  //       setLatestRound(latest.round_name)
-  //       setRoundStatus(latest.round_status)
-  //     }
-  //   }
-  // }
-
-
   async function loadEvaluations() {
   try {
     const res = await fetch('/api/evaluation', { cache: 'no-store' })
@@ -60,7 +16,7 @@ export default function Page() {
     if (!data.ok) throw new Error('โหลดข้อมูลไม่สำเร็จ')
 
     const latestRound = (data.data || []).filter(
-      r => r.round_status !== 'approved'
+      r => r.round_status === 'active'
     )
 
     if (!latestRound.length) {
@@ -92,22 +48,23 @@ export default function Page() {
   }, [])
 
 
-  function allEvaluationsApproved() { 
-    const invalid = evaluations.filter(
-      ev => ev.round_name === latestRound && ev.status !== 'submitted'
-    )
-    if (invalid.length > 0) {
-      alert(`พบ ${invalid.length} ใบประเมินในรอบ "${latestRound}" ที่ยังไม่อนุมัติ`)
-      return false
-    }
-    return true
+  function allEvaluationsGraded() { 
+  const invalid = evaluations.filter(
+    ev => ev.round_name === latestRound && ev.status !== 'graded'
+  )
+  if (invalid.length > 0) {
+    alert(`พบ ${invalid.length} ใบประเมินในรอบ "${latestRound}" ที่ยังไม่ตัดเกรด`)
+    return false
   }
+  return true
+}
+
 
   // --- สร้างรายงานรอบล่าสุด --- //
   async function buildAll() {
     if (!evaluations.length) return alert('ไม่มีข้อมูลการประเมิน')
     if (!latestRound) return alert('ไม่พบรอบล่าสุด')
-    if (!allEvaluationsApproved()) return
+    if (!allEvaluationsGraded()) return
 
     setLoading(true)
     let success = 0, fail = 0
@@ -141,7 +98,7 @@ export default function Page() {
   // --- ส่งรายงานให้ทุกคนในรอบล่าสุด --- //
   async function sendAll() {
     if (!latestRound) return alert('ไม่พบรอบล่าสุด')
-    if (!allEvaluationsApproved()) return
+    if (!allEvaluationsGraded()) return
 
     const toSend = reports.filter(r => r.round_name === latestRound)
     if (!toSend.length) return alert('ไม่มีรายงานในรอบล่าสุด')
@@ -168,6 +125,17 @@ export default function Page() {
         fail++
       }
     }
+//แจ้งเตือน
+      try {
+        await addNotification({
+          round_id: toSend[0]?.round_id || null,
+          recipients: 'lead,employee',
+          event: 'sent_report',
+          channel: 'system',
+        })
+      } catch (err) {
+        console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
+      }
 
     alert(`ส่งรายงานสำเร็จ ${success} รายการ, ล้มเหลว ${fail}`)
     setLoading(false)
@@ -214,7 +182,7 @@ export default function Page() {
             <div className="muted" style={{ padding: 8 }}>ไม่มีรายงาน</div>
           ) : (
             reports
-              .filter(r => r.round_name === latestRound && r.round_status !== 'approved')
+                .filter(r => r.round_name === latestRound)
               .map((r, i) => (
                 <div key={i} className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 140px' }}>
                   <div>{r.file_name || `${r.emp_number}-${r.round_name}.pdf`}</div>
