@@ -110,7 +110,7 @@ export default function ReviewPage() {
           await addAuditLog({
             entity: 'Evaluation',
             action: 'update_score',
-            actor: info?.evaluator_name || 'unknown',
+            actor: 'Lead',
             before_state: info,
             after_state: form,
             updated_id: info?.evaluator_id || 0
