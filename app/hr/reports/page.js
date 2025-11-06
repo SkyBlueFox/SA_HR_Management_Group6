@@ -137,6 +137,22 @@ export default function Page() {
         console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
       }
 
+
+  //    try {
+  //       await fetch('/api/system/mail/send', {
+  //         method: 'POST',
+  //         headers: { 'Content-Type': 'application/json' },
+  //         body: JSON.stringify({
+  //           to: 'hr@company.com',
+  //           subject: `แจ้งเตือน: ส่งรายงานรอบ ${latestRound} แล้ว`,
+  //           text: `ระบบได้ส่งรายงานให้ทุกคนในรอบ "${latestRound}" เรียบร้อยแล้ว.`,
+  //         }),
+  //       })
+  //     } catch (err) {
+  //       console.error('ส่งเมลแจ้งเตือนล้มเหลว:', err)
+  //     }
+
+
     alert(`ส่งรายงานสำเร็จ ${success} รายการ, ล้มเหลว ${fail}`)
     setLoading(false)
   }
