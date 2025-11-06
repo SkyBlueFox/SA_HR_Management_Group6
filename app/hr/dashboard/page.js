@@ -41,14 +41,8 @@ export default function Page(){
         const resDash = await fetch('/api/dashboard')
         const dash = await resDash.json()
 
-        if (dash.ok) {
-          const d = dash.data
-          setCards([
-            { k: 'รอบที่เปิด', v: d.rounds },
-            { k: 'คงค้างรีวิว', v: d.pending },
-            { k: 'พนักงานทั้งหมด', v: d.employees },
-            { k: 'รายงานใหม่', v: d.reports },
-          ])
+        if (dash.ok && Array.isArray(dash.data)) {
+          setCards(dash.data)
         }
 
         const resEval = await fetch('/api/evaluation')
@@ -66,7 +60,7 @@ export default function Page(){
 
   return (
     <div>
-      {/* <KpiCards cards={cards} /> */}
+      <KpiCards cards={cards} />
       <div className="table-card">
         <div style={{display:'grid',gridTemplateColumns:'2fr 1fr 1fr 1fr 1fr',gap:12,marginBottom:8,color:'#64748B'}}>
           <strong>พนักงาน</strong><strong>รอบ</strong><strong>กำหนด</strong><strong>สถานะ</strong><strong>ผู้รับผิดชอบ</strong>
