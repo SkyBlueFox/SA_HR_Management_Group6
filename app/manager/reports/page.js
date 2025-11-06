@@ -10,13 +10,8 @@ export default function Page() {
     try {
       const res = await fetch(`/api/system/report?scope=${scope}`, { cache: 'no-store' })
       const data = await res.json()
-
       if (!data.ok) throw new Error(data.message || 'โหลดรายงานไม่สำเร็จ')
-
-      const reports = Array.isArray(data.data) ? data.data : []
-      setReports(reports)
-
-      if (reports.length === 0) console.warn('ไม่มีรายงานในขอบเขตนี้')
+      setReports(Array.isArray(data.data) ? data.data : [])
     } catch (err) {
       console.error('Load reports error:', err)
       alert('เกิดข้อผิดพลาดในการโหลดรายงาน')
@@ -25,6 +20,18 @@ export default function Page() {
     }
   }
 
+  async function openFile(report_id) {
+    try {
+      const res = await fetch(`/api/system/report/file/${report_id}`, { cache: 'no-store' })
+      if (!res.ok) throw new Error('ไม่สามารถเปิดไฟล์ได้')
+      const blob = await res.blob()
+      const url = URL.createObjectURL(blob)
+      window.open(url, '_blank')
+    } catch (err) {
+      console.error('Open file error:', err)
+      alert('ไม่สามารถเปิดไฟล์ได้')
+    }
+  }
 
   useEffect(() => {
     loadReports()
@@ -35,10 +42,7 @@ export default function Page() {
       <h2 style={{ color: '#0f2f75' }}>Reports</h2>
 
       <div className="table-card">
-        <div
-          className="pill"
-          style={{ gridTemplateColumns: '2fr 1fr 1fr 120px', background: 'transparent' }}
-        >
+        <div className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 140px', background: 'transparent' }}>
           <strong>ชื่อรายงาน</strong>
           <strong>พนักงาน</strong>
           <strong>วันที่</strong>
@@ -51,17 +55,14 @@ export default function Page() {
           <div className="muted" style={{ padding: 8 }}>ไม่มีรายงานในขอบเขตของคุณ</div>
         ) : (
           reports.map((r, i) => (
-            <div
-              key={i}
-              className="pill"
-              style={{ gridTemplateColumns: '2fr 1fr 1fr 120px' }}
-            >
+            <div key={i} className="pill" style={{ gridTemplateColumns: '2fr 1fr 1fr 140px' }}>
               <div>{r.file_name || r.report_name || `Report #${r.report_id}`}</div>
-              <div>{r.employee_name || r.created_by || '-'}</div>
+              <div>{r.employee_name || '-'}</div>
               <div>{r.generated_at?.slice(0, 10)}</div>
-              <div>
+              <div style={{ display: 'flex', gap: 8 }}>
+                <button className="btn" onClick={() => openFile(r.report_id)}>เปิด</button>
                 <a
-                  className="btn"
+                  className="btn-ghost"
                   href={`/api/system/report/${r.report_id}/download`}
                   target="_blank"
                   rel="noopener noreferrer"
