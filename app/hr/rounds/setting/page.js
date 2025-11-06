@@ -22,67 +22,63 @@ export default function Page() {
     frozen: false
   })
 
-  useEffect(() => {
-    if (!round_name) router.replace('/hr/rounds')
-  }, [round_name, router])
+async function save() {
+  if (!config.deadline) return alert('กรุณากำหนด Deadline ก่อน')
+  if (config.grace < 0) return alert('Grace Period ต้องเป็นเลขบวกเท่านั้น')
 
-  function updateGradeCut(k, v) {
-    setConfig(s => ({ ...s, grade_cut: { ...s.grade_cut, [k]: Number(v) } }))
+  for (const [k, v] of Object.entries(config.grade_cut)) {
+    if (v < 0) return alert(`เกณฑ์ตัดเกรด ${k} ต้องเป็นเลขบวกเท่านั้น`)
   }
 
-  async function save() {
-    if (!config.deadline) return alert('กรุณากำหนด Deadline ก่อน')
-    if (config.grace < 0) return alert('Grace Period ต้องเป็นเลขบวกเท่านั้น')
+  const body = {
+    round_name,
+    start_date,
+    end_date,
+    description,
+    deadline: config.deadline,
+    grace: config.grace,
+    grading_mode: config.grading_mode,
+    params: JSON.stringify({
+      grade_cut: config.grade_cut,
+      mini_schedule: miniDate ? [miniDate] : [],
+    }),
+    status: 'draft',
+  }
 
-    for (const [k, v] of Object.entries(config.grade_cut)) {
-      if (v < 0) return alert(`เกณฑ์ตัดเกรด ${k} ต้องเป็นเลขบวกเท่านั้น`)
-    }
+  const hasMini = miniDate && miniDate.trim() !== ''   
 
-    const body = {
-      round_name,
-      start_date,
-      end_date,
-      description,
-      deadline: config.deadline,
-      grace: config.grace,
-      grading_mode: config.grading_mode,
-      params: JSON.stringify({
-        grade_cut: config.grade_cut,
-        mini_schedule: miniDate ? [miniDate] : [],
-      }),
-      status: 'draft',
-    }
+  try {
+    const res = await fetch('/api/evaluation/rounds', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify(body),
+    })
+    const data = await res.json()
+
+    if (!data.ok) return alert('บันทึกล้มเหลว')
 
     try {
-      const res = await fetch('/api/evaluation/rounds', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(body),
+      await addNotification({
+        round_id: data.round_id,
+        recipients: 'lead,employee',
+        event: hasMini ? 'mini_review_start' : 'round_start',
+        channel: 'system',
       })
-      const data = await res.json()
-      if (!data.ok) return alert('บันทึกล้มเหลว')
-
-      try {
-        const hasMini = miniDate && miniDate.trim() !== ''
-
-        await addNotification({
-          round_id: data.round_id,
-          recipients: 'lead,employee',
-          event: hasMini ? 'mini_review_start' : 'round_start',
-          channel: 'system',
-        })
-      } catch (err) {
-        console.error('เพิ่มแจ้งเตือนล้มเหลว', err)
-      }
-
-
-      alert(hasMini ? 'สร้างรอบและเปิด Mini Review แล้ว' : 'สร้างรอบและบันทึกการตั้งค่าเรียบร้อย')
-      router.push('/hr/rounds')
     } catch (err) {
-      console.error('Save error:', err)
-      alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')
+      console.error('เพิ่มแจ้งเตือนล้มเหลว:', err)
     }
+
+    alert(hasMini
+      ? 'สร้างรอบและเปิด Mini Review แล้ว'
+      : 'สร้างรอบและบันทึกการตั้งค่าเรียบร้อย')
+    router.push('/hr/rounds')
+
+  } catch (err) {
+    console.error('Save error:', err)
+    alert('ไม่สามารถเชื่อมต่อเซิร์ฟเวอร์ได้')
   }
+}
+
 
   return (
     <main className="content" style={{ maxWidth: 960, margin: '0 auto' }}>
