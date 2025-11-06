@@ -110,6 +110,44 @@ export class ReadReceiptModel {
   }
 }
 
+export class AuditLogModel{
+ constructor(private conn: PoolConnection) {}
+
+ async findAll() {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
+      SELECT a.audit_id, a.entity, a.action, a.actor,
+             a.before_state, a.after_state, a.changed_at,
+             u.name AS updated_by
+      FROM AuditLog a
+      JOIN Users u ON a.updated_id = u.user_id
+      ORDER BY a.changed_at DESC
+    `)
+    return rows
+  }
+
+  async insert(log: {
+    entity: string
+    action: string
+    actor: string
+    before_state?: any
+    after_state?: any
+    updated_id: number
+  }) {
+    await this.conn.query(
+      `INSERT INTO AuditLog (entity, action, actor, before_state, after_state, updated_id)
+       VALUES (?, ?, ?, ?, ?, ?)`,
+      [
+        log.entity,
+        log.action,
+        log.actor,
+        JSON.stringify(log.before_state || null),
+        JSON.stringify(log.after_state || null),
+        log.updated_id
+      ]
+    )
+  }
+}
+
 
 export class NotifyModel {
   conn: PoolConnection

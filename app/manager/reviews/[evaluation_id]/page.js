@@ -1,6 +1,8 @@
 'use client'
 import { useState, useEffect } from 'react'
 import { useParams, useRouter } from 'next/navigation'
+import { addAuditLog } from '../../../services/auditLog.service'
+
 
 function Score({ title, value, onChange, hints }) {
   return (
@@ -103,8 +105,23 @@ export default function ReviewPage() {
     })
     const data = await res.json()
     alert(data.message || (data.ok ? 'บันทึกเรียบร้อย' : 'ผิดพลาด'))
-    if (data.ok) router.push('/manager/reviews')
-  }
+    if (data.ok) {
+        try {
+          await addAuditLog({
+            entity: 'Evaluation',
+            action: 'update_score',
+            actor: info?.evaluator_name || 'unknown',
+            before_state: info,
+            after_state: form,
+            updated_id: info?.evaluator_id || 0
+          })
+        } catch (err) {
+          console.error('เพิ่ม AuditLog ล้มเหลว:', err)
+        }
+          
+          router.push('/manager/reviews')
+        }
+}
 
   return (
     <form className="settings" onSubmit={submit} style={{ maxWidth: 720 }}>

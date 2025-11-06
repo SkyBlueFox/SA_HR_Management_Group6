@@ -2,7 +2,7 @@ import fs from 'fs'
 import path from 'path'
 import { getConnection } from '../lib/db'
 import type { RowDataPacket } from 'mysql2/promise'
-import { ReportModel, ReadReceiptModel, NotifyModel } from '../models/system.model'
+import { ReportModel, ReadReceiptModel, NotifyModel, AuditLogModel} from '../models/system.model'
 import { AttachmentModel } from '../models/operations.model'
 import PDFDocument from "pdfkit/js/pdfkit.standalone.js"
 import { NextResponse } from 'next/server'
@@ -343,6 +343,38 @@ async listReadReceipts(round_id: number) {
       conn.release()
     }
   },
+
+
+
+
+
+
+//ส่วน auditLog
+async listAuditLogs() {
+  const conn = await getConnection()
+  const repo = new AuditLogModel(conn)
+  try {
+    const data = await repo.findAll()
+    return { ok: true, status: 200, data }
+  } finally {
+    conn.release()
+  }
+},
+
+async addAuditLog(log: any) {
+  const conn = await getConnection()
+  const repo = new AuditLogModel(conn)
+  try {
+    await repo.insert(log)
+    return { ok: true, status: 200, message: 'เพิ่ม Audit Log สำเร็จ' }
+  } finally {
+    conn.release()
+  }
+}
+
+
+
+
 
   // async listNotifications(session?: any) {
   //   const conn = await getConnection()
