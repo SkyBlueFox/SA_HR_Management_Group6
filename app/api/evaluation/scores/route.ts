@@ -27,15 +27,21 @@ export async function GET(req: Request) {
 export async function POST(req: Request) {
   try {
     const session = await getServerSession(authOptions)
-    if (!session)return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
+    if (!session)
+      return NextResponse.json({ ok: false, message: 'Unauthorized' }, { status: 401 })
+
     const role = session.user.role?.toLowerCase()
-    if (role !== 'lead' && role !== 'hr') return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
-    
-    const { evaluation_id, scores } = await req.json()
-    await EvaluationController.updateScores(evaluation_id, scores)
+    if (role !== 'lead' && role !== 'hr')
+      return NextResponse.json({ ok: false, message: 'Forbidden' }, { status: 403 })
+
+    const { evaluation_id, scores, comment } = await req.json()
+
+    await EvaluationController.updateScores(evaluation_id, scores, comment)
+
     return NextResponse.json({ ok: true, message: 'บันทึกคะแนนเรียบร้อย' })
   } catch (err: any) {
-    console.error(err)
+    console.error('Error saving scores:', err)
     return NextResponse.json({ ok: false, message: err.message }, { status: 500 })
   }
 }
+

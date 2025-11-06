@@ -11,7 +11,7 @@ export default function Page() {
       const res = await fetch('/api/evaluation', { cache: 'no-store' })
       const data = await res.json()
       if (data.ok) {
-        const drafts = data.data.filter(ev => ev.status === 'draft')
+        const drafts = data.data.filter(ev => ev.round_status === 'active')
         setEvaluations(drafts)
       }
     }

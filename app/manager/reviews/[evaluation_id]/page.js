@@ -31,28 +31,35 @@ export default function ReviewPage() {
   const { evaluation_id } = useParams()
   const router = useRouter()
   const [info, setInfo] = useState(null)
-  const [form, setForm] = useState({ behavior: 0, performance: 0, attendance: 0 })
+  const [form, setForm] = useState({
+    behavior: 0,
+    performance: 0,
+    attendance: 0,
+    comment: ''
+  })
   const [loading, setLoading] = useState(false)
 
- useEffect(() => {
-    async function load() {
-      const res = await fetch(`/api/evaluation/${evaluation_id}`)
-      const data = await res.json()
+  useEffect(() => {
+  async function load() {
+    const res = await fetch(`/api/evaluation/${evaluation_id}`)
+    const data = await res.json()
 
-      if (data.ok && data.data?.data?.evaluation) {
-        const e = data.data.data.evaluation
-        const s = data.data.data.scores || []
+    if (data.ok && data.data?.data?.evaluation) {
+      const e = data.data.data.evaluation
+      const s = data.data.data.scores || []
 
-        setInfo(e)
-        setForm({
-          behavior: Number(s.find(x => x.item_name === 'Behavior')?.score_value) || 0,
-          performance: Number(s.find(x => x.item_name === 'Performance')?.score_value) || 0,
-          attendance: Number(s.find(x => x.item_name === 'Attendance')?.score_value) || 0
-        })
-      }
+      setInfo(e)
+      setForm(prev => ({
+        ...prev,
+        behavior: Number(s.find(x => x.item_name === 'Behavior')?.score_value) || prev.behavior,
+        performance: Number(s.find(x => x.item_name === 'Performance')?.score_value) || prev.performance,
+        attendance: Number(s.find(x => x.item_name === 'Attendance')?.score_value) || prev.attendance,
+        comment: e.comment ?? prev.comment
+      }))
     }
-    load()
-  }, [evaluation_id])
+  }
+  load()
+}, [evaluation_id])
 
 
   function setField(field, value) {
@@ -79,7 +86,6 @@ export default function ReviewPage() {
     }
   }
 
-
   async function submit(e) {
     e.preventDefault()
     const scores = [
@@ -88,10 +94,12 @@ export default function ReviewPage() {
       { item_id: 3, score_value: form.attendance }
     ]
 
+    const body = { evaluation_id, scores, comment: form.comment }
+
     const res = await fetch('/api/evaluation/scores', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ evaluation_id, scores })
+      body: JSON.stringify(body)
     })
     const data = await res.json()
     alert(data.message || (data.ok ? 'บันทึกเรียบร้อย' : 'ผิดพลาด'))
@@ -137,6 +145,19 @@ export default function ReviewPage() {
         </div>
       </div>
 
+      {/* ช่องคอมเมนต์ใหม่ */}
+      <div className="section">
+        <h3>Comment</h3>
+        <textarea
+          className="input"
+          rows={3}
+          placeholder="ความคิดเห็นเพิ่มเติม..."
+          value={form.comment}
+          onChange={e => setField('comment', e.target.value)}
+          style={{ width: '100%' }}
+        />
+      </div>
+
       <div className="row" style={{ justifyContent: 'flex-end' }}>
         <button type="button" className="btn-ghost" onClick={() => router.push('/manager/reviews')}>
           ยกเลิก
@@ -148,4 +169,3 @@ export default function ReviewPage() {
     </form>
   )
 }
-

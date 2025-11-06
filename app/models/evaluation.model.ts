@@ -56,7 +56,7 @@ export class EvaluationModel {
 
   async getDetail(evaluation_id: number) {
     const [evalRows]: any = await this.conn.query(`
-      SELECT e.evaluation_id, e.status, emp.employee_id, u.name AS employee_name, r.round_name
+      SELECT e.evaluation_id, e.status,e.comment, emp.employee_id, u.name AS employee_name, r.round_name
       FROM Evaluation e
       JOIN Employee emp ON e.employee_id = emp.employee_id
       JOIN Users u ON emp.user_id = u.user_id
@@ -90,44 +90,48 @@ export class EvaluationModel {
   // }
 
 
-  async updateScores(evaluation_id: number, scores: any[]) {
+  async updateScores(evaluation_id: number, scores: any[], comment?: string) {
     if (!Array.isArray(scores) || scores.length === 0) return
 
-    let hasPerf = false, hasBeh = false, hasAtt = false
-
+    // อัปเดตคะแนนทั้งหมด
     for (const s of scores) {
       await this.conn.query(
-        `UPDATE EvaluationScore SET score_value=? WHERE evaluation_id=? AND item_id=?`,
+        `UPDATE EvaluationScore
+        SET score_value = ?
+        WHERE evaluation_id = ? AND item_id = ?`,
         [s.score_value ?? null, evaluation_id, s.item_id]
       )
+    }
 
-       // ตรวจสอบคะแนน
-      const [rows] = await this.conn.query<RowDataPacket[]>(
-        `SELECT item_id, score_value 
-        FROM EvaluationScore 
-        WHERE evaluation_id=?`,
-        [evaluation_id]
-      );
+    // ตรวจคะแนนครบหรือไม่
+    const [rows] = await this.conn.query<RowDataPacket[]>(
+      `SELECT score_value FROM EvaluationScore WHERE evaluation_id = ?`,
+      [evaluation_id]
+    )
+    const allFilled = rows.every(r => r.score_value != null && r.score_value > 0)
 
-      const allFilled = rows.every(r => r.score_value != null && r.score_value > 0);
+    // อัปเดตสถานะเสมอ
+    await this.conn.query(
+      `UPDATE Evaluation
+      SET status = ?, updated_at = CURRENT_TIMESTAMP
+      WHERE evaluation_id = ?`,
+      [allFilled ? 'submitted' : 'draft', evaluation_id]
+    )
 
-      if (allFilled) {
-        await this.conn.query(
-          `UPDATE Evaluation 
-          SET status='submitted', updated_at=CURRENT_TIMESTAMP 
-          WHERE evaluation_id=?`,
-          [evaluation_id]
-        );
-      } else {
-        await this.conn.query(
-          `UPDATE Evaluation 
-          SET updated_at=CURRENT_TIMESTAMP 
-          WHERE evaluation_id=?`,
-          [evaluation_id]
-        );
-      }
+    // อัปเดต comment เฉพาะเมื่อมีการส่งมา
+    if (typeof comment === 'string' && comment.trim() !== '') {
+      await this.conn.query(
+        `UPDATE Evaluation
+        SET comment = ?, updated_at = CURRENT_TIMESTAMP
+        WHERE evaluation_id = ?`,
+        [comment, evaluation_id]
+      )
     }
   }
+
+
+
+
 
  async getScoreSummary(evaluation_id?: number) {
   let sql = `

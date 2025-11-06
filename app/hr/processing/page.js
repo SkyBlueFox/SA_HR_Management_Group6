@@ -111,7 +111,7 @@ async function validate() {
           onClick={calc}
           disabled={loading || !isComplete || roundStatus === 'closed'}
         >
-          {loading ? 'กำลังคำนวณ...' : 'คำนวณคะแนนรวม'}
+          {loading ? 'กำลังคำนวณ...' : 'คำนวณคะแนนรวมพร้อมสรุปผล'}
         </button>
         {/* <button className="btn-ghost" onClick={validate || roundStatus === 'closed' }>ตรวจความครบ</button> */}
         <button

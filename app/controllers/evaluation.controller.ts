@@ -168,12 +168,12 @@ export const EvaluationController = {
   /** =========================
    *  บันทึกคะแนน
    *  ========================= */
-  async updateScores(evaluation_id: number, scores: any[]) {
+  async updateScores(evaluation_id: number, scores: any[], comment?: string) {
     const conn = await getConnection()
     const evalRepo = new EvaluationModel(conn)
     try {
       await conn.beginTransaction()
-      await evalRepo.updateScores(evaluation_id, scores)
+      await evalRepo.updateScores(evaluation_id, scores, comment)
       await conn.commit()
       return { ok: true, message: 'บันทึกคะแนนสำเร็จ' }
     } catch (err: any) {
@@ -183,6 +183,7 @@ export const EvaluationController = {
       conn.release()
     }
   },
+
 
   /** =========================
    *  ดึงรายละเอียดใบประเมิน
