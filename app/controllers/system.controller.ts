@@ -330,6 +330,20 @@ export const SystemController = {
 ,
 
 
+
+//อ่านรีพอร์ต
+async listReadReceipts(round_id: number) {
+    const conn = await getConnection()
+    const repo = new ReadReceiptModel(conn)
+
+    try {
+      const data = await repo.listReadReceipts(round_id)
+      return { ok: true, status: 200, data }
+    } finally {
+      conn.release()
+    }
+  },
+
   // async listNotifications(session?: any) {
   //   const conn = await getConnection()
   //   try {

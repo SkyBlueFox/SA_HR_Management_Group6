@@ -82,6 +82,32 @@ export class ReadReceiptModel {
       VALUES (?, ?)
     `, [reportId, role])
   }
+
+
+
+   async listReadReceipts(round_id: number) {
+    const [rows] = await this.conn.query<RowDataPacket[]>(`
+      SELECT 
+        u.name AS employee_name,
+        ev.round_name,
+        MAX(CASE WHEN rr.user_role = 'employee' THEN rr.opened_at END) AS viewed_at,
+        CASE 
+          WHEN MAX(CASE WHEN rr.user_role = 'employee' THEN rr.opened_at END) IS NOT NULL THEN 'viewed'
+          ELSE 'pending'
+        END AS status
+      FROM Report r
+      JOIN Evaluation e ON r.evaluation_id = e.evaluation_id
+      JOIN Employee emp ON e.employee_id = emp.employee_id
+      JOIN Users u ON emp.user_id = u.user_id
+      JOIN EvalRound ev ON e.round_id = ev.round_id
+      LEFT JOIN ReadReceipt rr ON rr.report_id = r.report_id
+      WHERE ev.round_id = ?
+      GROUP BY r.report_id, u.name, ev.round_name
+      ORDER BY u.name
+    `, [round_id])
+
+    return rows
+  }
 }
 
 
